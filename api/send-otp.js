@@ -47,23 +47,14 @@ export default async function handler(req, res) {
     const token = crypto.createHmac('sha256', secret).update(dataToSign).digest('hex');
 
     const senderEmail = 'pmsdhampur25@gmail.com';
-    const gmailAppPassword = process.env.GMAIL_APP_PASSWORD || process.env.EMAIL_PASSWORD;
-
-    if (!gmailAppPassword) {
-      return res.status(500).json({
-        error: 'GMAIL_APP_PASSWORD environment variable is not configured on Vercel.',
-        needsConfig: true,
-        senderEmail: senderEmail,
-        hint: 'Please generate a 16-character App Password at https://myaccount.google.com/apppasswords and add GMAIL_APP_PASSWORD to Vercel Environment Variables.'
-      });
-    }
+    const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || process.env.EMAIL_PASSWORD || 'vkyq xjev nzac owny').replace(/\s+/g, '');
 
     // Configure Nodemailer transporter for Gmail
     const transporter = nodemailer.createTransport({
       service: 'gmail',
       auth: {
         user: senderEmail,
-        pass: gmailAppPassword.replace(/\s+/g, '') // remove spaces from 16-char app password if any
+        pass: gmailAppPassword
       }
     });
 
