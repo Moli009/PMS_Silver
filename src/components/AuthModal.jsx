@@ -119,7 +119,7 @@ export default function AuthModal({
 
       if (!response.ok) {
         if (data.needsDbConfig) {
-          setError('Database is not connected yet. Please add DATABASE_URL / POSTGRES_URL in Vercel Environment Variables.');
+          setError('MongoDB is not connected yet. Please add MONGODB_URI in Vercel Environment Variables.');
         } else {
           setError(data.error || 'Incorrect or expired verification code. Please check your inbox.');
         }
@@ -169,7 +169,7 @@ export default function AuthModal({
 
       if (!response.ok) {
         if (data.needsDbConfig) {
-          setError('Database is not connected yet. Please add DATABASE_URL / POSTGRES_URL in Vercel Environment Variables.');
+          setError('MongoDB is not connected yet. Please add MONGODB_URI in Vercel Environment Variables.');
         } else {
           setError(data.error || 'Sign in failed. Please check your details.');
         }

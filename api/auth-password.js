@@ -49,16 +49,16 @@ export default async function handler(req, res) {
 
     const existingUser = await getUserByEmail(cleanEmail);
 
-    if (existingUser && existingUser.password_hash) {
+    if (existingUser && existingUser.passwordHash) {
       // Returning user with password: verify credentials
-      const isValid = verifyPassword(password, existingUser.password_hash);
+      const isValid = verifyPassword(password, existingUser.passwordHash);
       if (!isValid) {
         return res.status(401).json({ error: 'Incorrect password for this email address.' });
       }
 
       const user = await saveUserLogin({
         email: cleanEmail,
-        fullName: fullName && fullName.trim() ? fullName.trim() : existingUser.full_name,
+        fullName: fullName && fullName.trim() ? fullName.trim() : existingUser.fullName,
         phone: formattedPhone || existingUser.phone,
         method: 'password'
       });
@@ -82,7 +82,7 @@ export default async function handler(req, res) {
     const passwordHash = hashPassword(password);
     const user = await saveUserLogin({
       email: cleanEmail,
-      fullName: fullName && fullName.trim() ? fullName.trim() : existingUser?.full_name,
+      fullName: fullName && fullName.trim() ? fullName.trim() : existingUser?.fullName,
       phone: formattedPhone || existingUser?.phone || '',
       passwordHash,
       method: 'password'
@@ -90,7 +90,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      message: 'Account created and login details saved!',
+      message: 'Account created and login details saved to MongoDB!',
       user
     });
 
