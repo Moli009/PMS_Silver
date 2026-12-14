@@ -120,9 +120,9 @@ export default function Navbar({
           {/* Brand Logo - Official PMS Silver Trend Logo */}
           <div className="flex items-center space-x-2.5 cursor-pointer" onClick={() => onSelectCategory('all')}>
             <img 
-              src="/pms-logo.jpg" 
+              src="/pms-logo.png" 
               alt="PMS Silver Trend Logo" 
-              className="h-9 sm:h-11 w-auto object-contain rounded-md shadow-2xs"
+              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover shadow-sm border border-amber-300/60 shrink-0"
             />
             <div className="hidden sm:block">
               <div className="flex items-baseline space-x-1.5">
@@ -288,9 +288,9 @@ export default function Navbar({
             <div className="p-4 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center space-x-2.5">
                 <img 
-                  src="/pms-logo.jpg" 
+                  src="/pms-logo.png" 
                   alt="PMS Silver Trend" 
-                  className="h-8 w-auto object-contain rounded shadow-2xs"
+                  className="w-9 h-9 rounded-full object-cover shadow-sm border border-amber-300/60 shrink-0"
                 />
                 <div>
                   <span className="font-serif font-bold text-base text-slate-900 block leading-tight">PMS Silver Trend</span>

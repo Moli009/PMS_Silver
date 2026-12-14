@@ -25,6 +25,11 @@ export default function TrustSection({ onOpenCertificate }) {
         
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">
+          <img
+            src="/pms-logo.png"
+            alt="PMS Silver Trend Crest"
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover mx-auto mb-3.5 shadow-md border-2 border-amber-300/70"
+          />
           <span className="text-[11px] uppercase font-bold tracking-widest text-amber-800 bg-amber-100/70 px-3 py-1 rounded-full">
             The PMS Silver Trend Standard
           </span>

@@ -84,6 +84,7 @@ export default async function handler(req, res) {
       <body>
         <div class="container">
           <div class="header">
+            <img src="https://www.pmssilver.com/pms-logo.png" alt="PMS Silver Trend" style="width:72px;height:72px;border-radius:50%;object-fit:cover;margin:0 auto 12px;display:block;border:2px solid #fbbf24;" />
             <h1 class="brand-title">PMS SILVER TREND</h1>
             <p class="brand-sub">Lala Pradeep Kumar Mohit Agarwal Saraf</p>
           </div>

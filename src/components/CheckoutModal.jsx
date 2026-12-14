@@ -75,9 +75,9 @@ export default function CheckoutModal({
           <div className="p-4 sm:p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
             <div className="flex items-center space-x-2.5">
               <img 
-                src="/pms-logo.jpg" 
+                src="/pms-logo.png" 
                 alt="PMS Silver Trend" 
-                className="h-8 w-auto object-contain rounded shadow-2xs" 
+                className="w-9 h-9 rounded-full object-cover shadow-sm border border-amber-300/60 shrink-0" 
               />
               <div>
                 <h3 className="font-serif font-bold text-base sm:text-lg text-slate-900 leading-tight">
@@ -315,9 +315,9 @@ export default function CheckoutModal({
             {step === 'success' && (
               <div className="py-6 text-center space-y-4">
                 <img 
-                  src="/pms-logo.jpg" 
+                  src="/pms-logo.png" 
                   alt="PMS Silver Trend" 
-                  className="h-14 sm:h-16 w-auto object-contain mx-auto rounded-lg shadow-sm mb-1" 
+                  className="w-20 h-20 rounded-full object-cover mx-auto shadow-md border-2 border-amber-300/80 mb-1" 
                 />
                 <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-8 h-8" />

@@ -29,9 +29,9 @@ export default function CertificateModal({ isOpen, onClose }) {
             {/* Watermark Logo */}
             <div className="text-center pb-4 border-b border-stone-200">
               <img 
-                src="/pms-logo.jpg" 
+                src="/pms-logo.png" 
                 alt="PMS Silver Trend Official Seal" 
-                className="h-16 sm:h-20 w-auto object-contain mx-auto mb-2.5 drop-shadow-sm rounded-lg"
+                className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover mx-auto mb-2.5 shadow-md border-2 border-amber-300/80"
               />
               <h3 className="font-serif font-bold text-xl sm:text-2xl text-slate-900 tracking-wider">
                 PMS SILVER TREND

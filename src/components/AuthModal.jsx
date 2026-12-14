@@ -268,13 +268,11 @@ export default function AuthModal({
               {/* Top Luxury Banner */}
               <div className="bg-gradient-to-r from-slate-900 to-stone-900 text-white p-6 relative overflow-hidden">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="bg-white p-1 rounded-lg inline-flex items-center shadow-xs">
-                    <img 
-                      src="/pms-logo.jpg" 
-                      alt="PMS Silver Trend" 
-                      className="h-8 w-auto object-contain rounded" 
-                    />
-                  </div>
+                  <img 
+                    src="/pms-logo.png" 
+                    alt="PMS Silver Trend" 
+                    className="w-12 h-12 rounded-full object-cover shadow-md border-2 border-amber-400/60 shrink-0" 
+                  />
                   <div className="flex items-center space-x-1.5 text-amber-300 text-[11px] font-semibold uppercase tracking-wider bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
                     <Gift className="w-3.5 h-3.5 text-amber-400" />
                     <span>₹200 Welcome Gift</span>

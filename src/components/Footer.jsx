@@ -81,13 +81,11 @@ export default function Footer({ onSelectCategory, onOpenCertificate }) {
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center space-x-3.5">
-              <div className="bg-white p-1 rounded-xl shadow-md border border-slate-700/60 inline-flex items-center justify-center shrink-0">
-                <img 
-                  src="/pms-logo.jpg" 
-                  alt="PMS Silver Trend Logo" 
-                  className="h-10 sm:h-12 w-auto object-contain rounded-lg"
-                />
-              </div>
+              <img 
+                src="/pms-logo.png" 
+                alt="PMS Silver Trend Logo" 
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover shadow-lg border-2 border-amber-400/60 shrink-0"
+              />
               <div>
                 <span className="font-serif text-xl sm:text-2xl font-bold tracking-wider text-white block">
                   PMS SILVER TREND
