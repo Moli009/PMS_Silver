@@ -65,7 +65,14 @@ export default function App() {
   const [isPincodeOpen, setIsPincodeOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pms_silver_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [quickViewProduct, setQuickViewProduct] = useState(null);
 
   // Notification Toast State
@@ -507,6 +514,7 @@ export default function App() {
         appliedCoupon={appliedCoupon}
         onOrderSuccess={handleOrderSuccess}
         userPincode={userPincode}
+        currentUser={currentUser}
       />
 
       {/* Live Search Modal */}
@@ -530,10 +538,16 @@ export default function App() {
         currentUser={currentUser}
         onLogin={(user) => {
           setCurrentUser(user);
+          try {
+            localStorage.setItem('pms_silver_user', JSON.stringify(user));
+          } catch {}
           showToast(`Welcome, ${user.name}! ₹200 voucher unlocked.`);
         }}
         onLogout={() => {
           setCurrentUser(null);
+          try {
+            localStorage.removeItem('pms_silver_user');
+          } catch {}
           showToast('Signed out successfully');
         }}
       />

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   ShieldCheck, 
@@ -17,15 +17,14 @@ export default function CheckoutModal({
   cartItems, 
   appliedCoupon, 
   onOrderSuccess,
-  userPincode 
+  userPincode,
+  currentUser
 }) {
-  if (!isOpen) return null;
-
   const [step, setStep] = useState('details'); // 'details' | 'payment' | 'success'
   const [formData, setFormData] = useState({
-    name: 'Ananya Sharma',
-    phone: '9876543210',
-    email: 'ananya.sharma@example.com',
+    name: currentUser?.name || 'Ananya Sharma',
+    phone: currentUser?.phone ? currentUser.phone.replace(/^\+91\s*/, '') : '9876543210',
+    email: currentUser?.email || 'ananya.sharma@example.com',
     address: 'Flat 402, Lotus Residency, MG Road',
     city: 'Mumbai',
     state: 'Maharashtra',
@@ -34,6 +33,19 @@ export default function CheckoutModal({
   const [paymentMethod, setPaymentMethod] = useState('upi');
   const [orderNumber, setOrderNumber] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (currentUser) {
+      setFormData((prev) => ({
+        ...prev,
+        name: currentUser.name || prev.name,
+        phone: currentUser.phone ? currentUser.phone.replace(/^\+91\s*/, '') : prev.phone,
+        email: currentUser.email || prev.email
+      }));
+    }
+  }, [currentUser]);
+
+  if (!isOpen) return null;
 
   const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   let discountAmount = 0;

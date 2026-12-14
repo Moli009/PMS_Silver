@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { saveUserLogin, DbNotConfiguredError } from './_db.js';
 
 export default async function handler(req, res) {
   // Set CORS headers
@@ -27,7 +28,7 @@ export default async function handler(req, res) {
         body = {};
       }
     }
-    const { email, otp, token, expiresAt } = body || {};
+    const { email, otp, token, expiresAt, fullName, phone } = body || {};
 
     if (!email || !otp || !token || !expiresAt) {
       return res.status(400).json({ error: 'Missing required parameters (email, otp, token, expiresAt).' });
@@ -50,14 +51,29 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid verification code. Please check your email and try again.' });
     }
 
+    // Save verified login details to PostgreSQL database
+    const user = await saveUserLogin({
+      email: cleanEmail,
+      fullName: fullName || cleanEmail.split('@')[0],
+      phone: phone || '',
+      method: 'email_otp'
+    });
+
     return res.status(200).json({
       success: true,
       verified: true,
-      message: 'OTP verified successfully!'
+      message: 'OTP verified and account saved!',
+      user
     });
 
   } catch (error) {
     console.error('Error in verify-otp:', error);
+    if (error instanceof DbNotConfiguredError || error.needsDbConfig) {
+      return res.status(500).json({
+        error: error.message,
+        needsDbConfig: true
+      });
+    }
     return res.status(500).json({ error: error.message || 'Verification failed.' });
   }
 }

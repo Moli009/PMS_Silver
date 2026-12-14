@@ -24,8 +24,6 @@ export default function AuthModal({
   onLogin, 
   onLogout 
 }) {
-  if (!isOpen) return null;
-
   const [mode, setMode] = useState('otp'); // 'otp' | 'email'
   const [step, setStep] = useState('input'); // 'input' | 'verify'
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -40,8 +38,18 @@ export default function AuthModal({
   const [isVerifying, setIsVerifying] = useState(false);
   const [emailSentNotice, setEmailSentNotice] = useState('');
 
+  if (!isOpen) return null;
+
   const handleSendOtp = async (e) => {
     e.preventDefault();
+    if (!fullName || !fullName.trim()) {
+      setError('Please enter your full name');
+      return;
+    }
+    if (!phoneNumber || phoneNumber.length < 10) {
+      setError('Please enter a valid 10-digit mobile number');
+      return;
+    }
     if (!email || !email.includes('@') || !email.includes('.')) {
       setError('Please enter a valid email address to receive your verification code');
       return;
@@ -101,24 +109,30 @@ export default function AuthModal({
           email: email.trim(),
           otp: otp.trim(),
           token,
-          expiresAt
+          expiresAt,
+          fullName: fullName.trim(),
+          phone: `+91 ${phoneNumber}`
         })
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || 'Incorrect or expired verification code. Please check your inbox.');
+        if (data.needsDbConfig) {
+          setError('Database is not connected yet. Please add DATABASE_URL / POSTGRES_URL in Vercel Environment Variables.');
+        } else {
+          setError(data.error || 'Incorrect or expired verification code. Please check your inbox.');
+        }
         setIsVerifying(false);
         return;
       }
 
-      const user = {
+      const user = data.user || {
         name: fullName.trim() || email.split('@')[0],
-        phone: phoneNumber ? `+91 ${phoneNumber}` : '+91 98765 43210',
+        phone: `+91 ${phoneNumber}`,
         email: email.trim(),
         points: 250,
-        joinedDate: 'November 2026'
+        joinedDate: 'Member'
       };
       onLogin(user);
       onClose();
@@ -130,22 +144,47 @@ export default function AuthModal({
     }
   };
 
-  const handleEmailLogin = (e) => {
+  const handleEmailLogin = async (e) => {
     e.preventDefault();
     if (!email || !password) {
       setError('Please enter both email and password');
       return;
     }
     setError('');
-    const user = {
-      name: fullName.trim() || email.split('@')[0],
-      phone: '+91 9876543210',
-      email: email.trim(),
-      points: 250,
-      joinedDate: 'November 2026'
-    };
-    onLogin(user);
-    onClose();
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('/api/auth-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          fullName: fullName.trim(),
+          phone: phoneNumber ? `+91 ${phoneNumber}` : ''
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.needsDbConfig) {
+          setError('Database is not connected yet. Please add DATABASE_URL / POSTGRES_URL in Vercel Environment Variables.');
+        } else {
+          setError(data.error || 'Sign in failed. Please check your details.');
+        }
+        setIsLoading(false);
+        return;
+      }
+
+      onLogin(data.user);
+      onClose();
+      setIsLoading(false);
+    } catch (err) {
+      console.error('Password login error:', err);
+      setError('Unable to reach authentication server. Please try again.');
+      setIsLoading(false);
+    }
   };
 
   const handleQuickDemoLogin = () => {
@@ -195,7 +234,12 @@ export default function AuthModal({
                     </h3>
                     <ShieldCheck className="w-4 h-4 text-emerald-600" />
                   </div>
-                  <p className="text-xs text-slate-500">{currentUser.phone || currentUser.email}</p>
+                  {currentUser.email && (
+                    <p className="text-xs text-slate-500">{currentUser.email}</p>
+                  )}
+                  {currentUser.phone && (
+                    <p className="text-xs text-slate-600 font-medium">{currentUser.phone}</p>
+                  )}
                   <span className="inline-block mt-1 text-[10px] bg-amber-50 text-amber-800 font-bold px-2 py-0.5 rounded-full border border-amber-200">
                     PMS Silver Club Privileged
                   </span>
@@ -344,12 +388,33 @@ export default function AuthModal({
                             Your Name
                           </label>
                           <input
+                            required
                             type="text"
                             placeholder="e.g. Ananya Sharma"
                             value={fullName}
                             onChange={(e) => setFullName(e.target.value)}
                             className="w-full text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
                           />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-slate-700 mb-1">
+                            Phone Number
+                          </label>
+                          <div className="flex">
+                            <span className="inline-flex items-center px-3 text-xs bg-stone-100 border border-r-0 border-stone-300 rounded-l-xl text-slate-600 font-semibold">
+                              +91
+                            </span>
+                            <input
+                              required
+                              type="tel"
+                              maxLength={10}
+                              placeholder="98765 43210"
+                              value={phoneNumber}
+                              onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
+                              className="w-full text-xs p-2.5 rounded-r-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                            />
+                          </div>
                         </div>
 
                         <div>
@@ -481,6 +546,23 @@ export default function AuthModal({
                     </div>
 
                     <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label>
+                      <div className="flex">
+                        <span className="inline-flex items-center px-3 text-xs bg-stone-100 border border-r-0 border-stone-300 rounded-l-xl text-slate-600 font-semibold">
+                          +91
+                        </span>
+                        <input
+                          type="tel"
+                          maxLength={10}
+                          placeholder="98765 43210"
+                          value={phoneNumber}
+                          onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
+                          className="w-full text-xs p-2.5 rounded-r-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
                       <label className="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
                       <input
                         required
@@ -506,9 +588,17 @@ export default function AuthModal({
 
                     <button
                       type="submit"
-                      className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md"
+                      disabled={isLoading}
+                      className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
                     >
-                      Sign In with Email
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
+                          <span>Saving & Signing In...</span>
+                        </>
+                      ) : (
+                        <span>Sign In / Register</span>
+                      )}
                     </button>
                   </form>
                 )}
