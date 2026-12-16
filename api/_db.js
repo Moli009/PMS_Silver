@@ -34,15 +34,15 @@ export async function getDb() {
         maxPoolSize: 5,
         serverSelectionTimeoutMS: 8000
       });
-      cachedPromise = client.connect().then((connected) => {
-        cachedClient = connected;
-        globalThis._mongoClient = connected;
-        return connected;
+      cachedPromise = client.connect().catch((err) => {
+        cachedPromise = null;
+        globalThis._mongoClientPromise = null;
+        throw err;
       });
       globalThis._mongoClientPromise = cachedPromise;
-    } else {
-      cachedClient = await cachedPromise;
     }
+    cachedClient = await cachedPromise;
+    globalThis._mongoClient = cachedClient;
   }
 
   const dbName = (process.env.MONGODB_DB || 'pms_silver').trim();
