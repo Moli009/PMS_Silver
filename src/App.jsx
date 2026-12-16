@@ -90,6 +90,7 @@ export default function App() {
   const [isPincodeOpen, setIsPincodeOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [authInitialTab, setAuthInitialTab] = useState('login');
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       const saved = localStorage.getItem('pms_silver_user');
@@ -277,7 +278,10 @@ export default function App() {
         cartTotal={cartSubtotal}
         wishlistCount={wishlist.length}
         currentUser={currentUser}
-        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenAuth={(tab = 'login') => {
+          setAuthInitialTab(typeof tab === 'string' ? tab : 'login');
+          setIsAuthOpen(true);
+        }}
         onOpenCart={() => setIsCartOpen(true)}
         onOpenWishlist={() => setIsWishlistOpen(true)}
         onOpenSearch={() => setIsSearchOpen(true)}
@@ -566,6 +570,7 @@ export default function App() {
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
         currentUser={currentUser}
+        initialTab={authInitialTab}
         onLogin={(user) => {
           setCurrentUser(user);
           try {

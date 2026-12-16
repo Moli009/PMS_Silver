@@ -11,7 +11,8 @@ import {
   FileCheck,
   User,
   ChevronRight,
-  MessageCircle
+  MessageCircle,
+  Instagram
 } from 'lucide-react';
 
 export default function Navbar({ 
@@ -41,6 +42,17 @@ export default function Navbar({
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [mobileMenuOpen]);
 
   const navLinks = [
     { 
@@ -98,6 +110,7 @@ export default function Navbar({
   ];
 
   return (
+    <>
     <header className={`sticky top-0 z-40 bg-white/95 backdrop-blur-md transition-all duration-300 ${
       isScrolled ? 'shadow-md border-b border-slate-100 py-2.5' : 'border-b border-slate-200/70 py-3.5'
     }`}>
@@ -190,7 +203,7 @@ export default function Navbar({
               </button>
             ) : (
               <button
-                onClick={onOpenAuth}
+                onClick={() => onOpenAuth('login')}
                 className="flex items-center space-x-1.5 text-xs text-slate-700 hover:text-slate-950 bg-stone-50 hover:bg-stone-100 border border-stone-200/90 px-2.5 sm:px-3 py-1.5 rounded-full font-medium transition"
                 aria-label="Sign In"
               >
@@ -274,150 +287,195 @@ export default function Navbar({
         </nav>
 
       </div>
+    </header>
 
-      {/* Mobile Drawer Navigation Menu */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div 
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
+    {/* Full-Screen Luxury Mobile Navigation Menu (rendered outside sticky backdrop-blur header) */}
+    {mobileMenuOpen && (
+      <div className="fixed inset-0 z-50 bg-white flex flex-col lg:hidden animate-fade-in">
+        {/* Top Brand Header */}
+        <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between shrink-0">
+          <div
+            className="flex items-center space-x-3 cursor-pointer"
+            onClick={() => {
+              onSelectCategory('all');
+              setMobileMenuOpen(false);
+            }}
+          >
+            <img
+              src="/pms-logo.png"
+              alt="PMS Silver Trend"
+              className="w-10 h-10 rounded-full object-cover shadow-2xs border border-amber-300/60 shrink-0"
+            />
+            <div>
+              <span className="font-serif font-medium text-lg tracking-[0.14em] uppercase text-slate-900 block leading-tight">
+                PMS SILVER TREND
+              </span>
+              <span className="text-[9px] tracking-[0.18em] uppercase text-stone-400 block font-medium">
+                925 Fine Sterling Silver
+              </span>
+            </div>
+          </div>
+
+          <button
             onClick={() => setMobileMenuOpen(false)}
-          />
-          <div className="fixed inset-y-0 left-0 max-w-xs w-full bg-white shadow-2xl flex flex-col z-50 animate-slide-up">
-            
-            {/* Drawer Header */}
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <div className="flex items-center space-x-2.5">
-                <img 
-                  src="/pms-logo.png" 
-                  alt="PMS Silver Trend" 
-                  className="w-9 h-9 rounded-full object-cover shadow-sm border border-amber-300/60 shrink-0"
-                />
-                <div>
-                  <span className="font-serif font-bold text-base text-slate-900 block leading-tight">PMS Silver Trend</span>
-                  <span className="text-[9px] text-slate-400 tracking-wider block font-medium">Lala Pradeep Kumar Mohit Agarwal Saraf</span>
-                </div>
-              </div>
-              <button 
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            className="p-2 text-slate-700 hover:text-slate-950 rounded-full hover:bg-stone-100 transition"
+            aria-label="Close Navigation Menu"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-            {/* Shop by Budget Quick Carousel in Hamburger Menu */}
-            <div className="p-3 border-b border-slate-100 bg-white">
-              <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2">
-                Shop by Budget
-              </p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  { id: 'under-1499', label: 'Under ₹1,499' },
-                  { id: 'under-2499', label: 'Under ₹2,499' },
-                  { id: 'under-3999', label: 'Under ₹3,999' },
-                  { id: 'above-4000', label: 'Premium ₹4,000+' }
-                ].map((b) => (
-                  <button
-                    key={b.id}
-                    onClick={() => {
-                      if (onSelectBudget) onSelectBudget(b.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`text-center py-1.5 px-2 rounded-lg text-xs font-semibold transition ${
-                      selectedBudget === b.id
-                        ? 'bg-slate-900 text-white font-bold'
-                        : 'bg-stone-50 hover:bg-stone-100 text-slate-700 border border-stone-200/80'
-                    }`}
-                  >
-                    {b.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+        {/* Search Input Bar */}
+        <div className="px-5 pt-4 pb-2 shrink-0">
+          <button
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenSearch();
+            }}
+            className="w-full flex items-center space-x-3 text-left text-xs text-stone-500 bg-stone-100/90 hover:bg-stone-200/70 px-4 py-3 rounded-sm border border-stone-200/60 transition"
+          >
+            <Search className="w-4 h-4 text-stone-400 shrink-0" />
+            <span>Search jewellery, rings, chains...</span>
+          </button>
+        </div>
 
-            {/* Category Links with Visual Cues & Badges */}
-            <div className="flex-1 overflow-y-auto py-3 px-3">
-              <div className="flex items-center justify-between px-1 mb-2">
-                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  Shop Collections
-                </p>
-                <span className="text-[10px] text-amber-700 font-semibold">925 Pure Silver</span>
-              </div>
+        {/* Scrollable Luxury Collections List */}
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          <p className="text-[10px] tracking-[0.22em] uppercase font-semibold text-amber-800/75 mb-3 px-1">
+            Explore Collections
+          </p>
 
-              <div className="space-y-1">
-                {navLinks.map((cat) => {
-                  const isSelected = selectedCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      onClick={() => {
-                        onSelectCategory(cat.id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className={`w-full text-left px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between transition group ${
-                        isSelected 
-                          ? 'bg-slate-900 text-white shadow-sm' 
-                          : 'text-slate-800 hover:bg-stone-100'
-                      }`}
-                    >
-                      <div className="flex items-center space-x-2.5 min-w-0 pr-2">
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${isSelected ? 'bg-amber-400' : 'bg-stone-300 group-hover:bg-slate-600'}`} />
-                        <span className="truncate">{cat.mobileLabel || cat.label}</span>
-                      </div>
-
-                      {cat.badge ? (
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
-                          isSelected 
-                            ? 'bg-amber-400 text-slate-950 font-bold' 
-                            : cat.badgeClass || 'bg-stone-100 text-slate-700'
-                        }`}>
-                          {cat.badge}
-                        </span>
-                      ) : (
-                        <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-amber-300' : 'text-slate-300 group-hover:text-slate-500'}`} />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Direct WhatsApp Concierge in Hamburger Drawer */}
-              <div className="mt-4 pt-3 border-t border-slate-100">
-                <a
-                  href="https://wa.me/919876543210?text=Hello%20PMS%20Silver%20Trend,%20I%20need%20help%20choosing%20jewellery"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full bg-emerald-50 hover:bg-emerald-100/90 text-emerald-800 border border-emerald-200/80 rounded-xl px-3 py-2.5 flex items-center justify-between text-xs font-semibold transition"
+          <div className="space-y-1">
+            {navLinks.map((cat) => {
+              const isSelected = selectedCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => {
+                    onSelectCategory(cat.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-3.5 rounded-sm flex items-center justify-between transition ${
+                    isSelected
+                      ? 'bg-[#F6F2EE] text-amber-900 font-semibold'
+                      : 'text-slate-900 hover:bg-stone-50'
+                  }`}
                 >
-                  <div className="flex items-center space-x-2">
-                    <MessageCircle className="w-4 h-4 text-emerald-600" />
-                    <span>Chat on WhatsApp</span>
+                  <div className="flex items-center space-x-2.5 min-w-0 pr-2">
+                    <span className="font-serif text-sm tracking-[0.12em] uppercase truncate">
+                      {cat.id === 'all' ? 'HOME' : (cat.mobileLabel || cat.label)}
+                    </span>
+                    {cat.badge && (
+                      <span className="text-[9px] tracking-normal normal-case font-medium px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 border border-stone-200/80 shrink-0">
+                        {cat.badge}
+                      </span>
+                    )}
                   </div>
-                  <span className="text-[10px] bg-emerald-200/60 text-emerald-900 px-1.5 py-0.5 rounded font-bold">Stylist</span>
-                </a>
-              </div>
-            </div>
+                  <ChevronRight className={`w-4 h-4 shrink-0 ${isSelected ? 'text-amber-700' : 'text-stone-400'}`} />
+                </button>
+              );
+            })}
 
-            {/* Mobile Footer Trust */}
-            <div className="p-4 bg-slate-50 border-t border-slate-200">
-              <div className="flex items-center space-x-2 text-xs text-slate-600 mb-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>BIS 925 Hallmarked Purity Guaranteed</span>
+            {/* About / BIS Certificate */}
+            <button
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onOpenCertificate();
+              }}
+              className="w-full text-left px-3 py-3.5 rounded-sm flex items-center justify-between text-slate-900 hover:bg-stone-50 transition"
+            >
+              <span className="font-serif text-sm tracking-[0.12em] uppercase">
+                BIS 925 AUTHENTICITY
+              </span>
+              <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
+            </button>
+
+            {/* WhatsApp Stylist */}
+            <a
+              href="https://wa.me/919876543210?text=Hello%20PMS%20Silver%20Trend,%20I%20need%20help%20choosing%20jewellery"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full text-left px-3 py-3.5 rounded-sm flex items-center justify-between text-slate-900 hover:bg-stone-50 transition"
+            >
+              <span className="flex items-center space-x-2.5">
+                <MessageCircle className="w-4 h-4 text-emerald-700" />
+                <span className="font-serif text-sm tracking-[0.12em] uppercase">
+                  WHATSAPP STYLIST
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
+            </a>
+
+            {/* Instagram */}
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full text-left px-3 py-3.5 rounded-sm flex items-center justify-between text-slate-900 hover:bg-stone-50 transition"
+            >
+              <span className="flex items-center space-x-2.5">
+                <Instagram className="w-4 h-4 text-stone-500" />
+                <span className="font-serif text-sm tracking-[0.12em] uppercase">
+                  INSTAGRAM
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />
+            </a>
+          </div>
+        </div>
+
+        {/* Bottom Pinned Sign In / Register Area */}
+        <div className="px-5 py-5 border-t border-stone-200 bg-white shrink-0">
+          {currentUser ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-serif text-sm font-semibold text-slate-900 truncate">
+                  {currentUser.name}
+                </p>
+                <p className="text-[11px] text-stone-500 truncate">
+                  {currentUser.email} • {currentUser.points} Coins
+                </p>
               </div>
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  onOpenCertificate();
+                  onOpenAuth('login');
                 }}
-                className="w-full text-center text-xs py-2 bg-white border border-slate-200 rounded-md font-medium text-slate-700 hover:bg-slate-100"
+                className="bg-slate-950 text-white text-[11px] font-semibold tracking-[0.15em] uppercase px-5 py-3 shrink-0"
               >
-                View Authenticity Certificate
+                My Account
               </button>
             </div>
-
-          </div>
+          ) : (
+            <div>
+              <p className="text-center font-serif text-xs text-stone-500 mb-3.5">
+                Sign in to track orders &amp; save your favorites
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAuth('login');
+                  }}
+                  className="bg-slate-950 hover:bg-slate-800 text-white text-xs font-semibold tracking-[0.18em] uppercase py-3.5 transition"
+                >
+                  Login
+                </button>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenAuth('register');
+                  }}
+                  className="bg-white hover:bg-stone-50 text-slate-950 border border-slate-900 text-xs font-semibold tracking-[0.18em] uppercase py-3.5 transition"
+                >
+                  Register
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-      )}
-    </header>
+      </div>
+    )}
+    </>
   );
 }

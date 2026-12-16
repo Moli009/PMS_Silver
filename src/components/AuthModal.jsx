@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   Mail,
@@ -20,10 +20,19 @@ export default function AuthModal({
   onClose,
   currentUser,
   onLogin,
-  onLogout
+  onLogout,
+  initialTab = 'login'
 }) {
-  const [authTab, setAuthTab] = useState('login'); // 'login' | 'register'
+  const [authTab, setAuthTab] = useState(initialTab); // 'login' | 'register'
   const [step, setStep] = useState('input'); // 'input' | 'verify'
+
+  useEffect(() => {
+    if (isOpen) {
+      setAuthTab(initialTab || 'login');
+      setStep('input');
+      setError('');
+    }
+  }, [isOpen, initialTab]);
 
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');

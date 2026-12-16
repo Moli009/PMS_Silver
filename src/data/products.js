@@ -3,7 +3,7 @@ export const CATEGORIES = [
   { id: 'rings', name: 'Rings', icon: 'Circle', count: 18, image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80' },
   { id: 'earrings', name: 'Earrings', icon: 'Gem', count: 24, image: 'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=600&q=80' },
   { id: 'necklaces', name: 'Necklaces & Pendants', icon: 'Flame', count: 20, image: 'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=600&q=80' },
-  { id: 'bracelets', name: 'Bracelets & Cuffs', icon: 'Shield', count: 16, image: 'https://images.unsplash.com/photo-1611591475871-33ae8f73aa8b?auto=format&fit=crop&w=600&q=80' },
+  { id: 'bracelets', name: 'Bracelets & Cuffs', icon: 'Shield', count: 16, image: 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=600&q=80' },
   { id: 'mangalsutras', name: '925 Mangalsutras', icon: 'Heart', count: 8, image: 'https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?auto=format&fit=crop&w=600&q=80' },
   { id: 'anklets', name: 'Anklets (Payal)', icon: 'Feather', count: 10, image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=600&q=80' },
   { id: 'men', name: "Men's Silver", icon: 'Watch', count: 12, image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=600&q=80' },
@@ -140,7 +140,7 @@ export const PRODUCTS = [
     isNew: false,
     occasion: 'romantic',
     images: [
-      'https://images.unsplash.com/photo-1611591475871-33ae8f73aa8b?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80'
     ],
     description: 'Entwined infinity figure-8 motif encrusted with sparkling zircons on an adjustable box-slider chain. The ultimate modern token of affection.',
@@ -227,7 +227,7 @@ export const PRODUCTS = [
     isNew: false,
     occasion: 'party',
     images: [
-      'https://images.unsplash.com/photo-1611591475871-33ae8f73aa8b?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?auto=format&fit=crop&w=800&q=80',
       'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80'
     ],
     description: 'A continuous cascade of 3mm four-prong basket-set zircons on sterling silver with dual-safety clasp. Shimmers with uncompromised red-carpet glamour.',
