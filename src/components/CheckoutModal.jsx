@@ -61,8 +61,30 @@ export default function CheckoutModal({
 
   const handlePlaceOrder = () => {
     setIsProcessing(true);
+    const generatedOrder = `PMS-${Math.floor(100000 + Math.random() * 900000)}`;
+
+    fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderNumber: generatedOrder,
+        ...formData,
+        paymentMethod,
+        appliedCoupon,
+        subtotal,
+        discountAmount,
+        grandTotal,
+        items: cartItems.map((i) => ({
+          id: i.id,
+          name: i.name,
+          quantity: i.quantity,
+          price: i.price,
+          selectedSize: i.selectedSize
+        }))
+      })
+    }).catch((err) => console.error('Order persistence skipped:', err));
+
     setTimeout(() => {
-      const generatedOrder = `PMS-${Math.floor(100000 + Math.random() * 900000)}`;
       setOrderNumber(generatedOrder);
       setIsProcessing(false);
       setStep('success');

@@ -1,4 +1,4 @@
-import { MongoClient } from 'mongodb';
+import { MongoClient, ObjectId } from 'mongodb';
 import crypto from 'crypto';
 
 let cachedClient = globalThis._mongoClient || null;
@@ -146,4 +146,138 @@ export async function saveUserLogin({ email, fullName, phone, passwordHash = nul
   });
 
   return formatUserDoc(userDoc);
+}
+
+export async function saveOrder(orderData) {
+  const db = await getDb();
+  const ordersCol = db.collection('orders');
+  const now = new Date();
+
+  const doc = {
+    orderNumber: orderData.orderNumber,
+    customerName: (orderData.name || '').trim(),
+    customerPhone: (orderData.phone || '').trim(),
+    customerEmail: (orderData.email || '').trim().toLowerCase(),
+    address: (orderData.address || '').trim(),
+    city: (orderData.city || '').trim(),
+    state: (orderData.state || '').trim(),
+    pincode: (orderData.pincode || '').trim(),
+    paymentMethod: orderData.paymentMethod || 'upi',
+    appliedCoupon: orderData.appliedCoupon || '',
+    items: Array.isArray(orderData.items) ? orderData.items : [],
+    subtotal: Number(orderData.subtotal || 0),
+    discountAmount: Number(orderData.discountAmount || 0),
+    grandTotal: Number(orderData.grandTotal || 0),
+    status: 'Confirmed',
+    createdAt: now
+  };
+
+  const result = await ordersCol.insertOne(doc);
+  return { ...doc, id: result.insertedId.toString() };
+}
+
+export async function getAdminDashboardData() {
+  const db = await getDb();
+
+  const [users, loginLogs, orders, totalUsers, totalLogs, totalOrders] = await Promise.all([
+    db.collection('users')
+      .find({}, { projection: { passwordHash: 0 } })
+      .sort({ lastLoginAt: -1 })
+      .limit(200)
+      .toArray(),
+    db.collection('login_logs')
+      .find({})
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .toArray(),
+    db.collection('orders')
+      .find({})
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .toArray(),
+    db.collection('users').countDocuments(),
+    db.collection('login_logs').countDocuments(),
+    db.collection('orders').countDocuments()
+  ]);
+
+  const totalRevenue = orders.reduce((sum, o) => sum + Number(o.grandTotal || 0), 0);
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const newUsersThisWeek = users.filter(
+    (u) => u.createdAt && new Date(u.createdAt) >= sevenDaysAgo
+  ).length;
+
+  return {
+    stats: {
+      totalUsers,
+      totalLogs,
+      totalOrders,
+      totalRevenue,
+      newUsersThisWeek
+    },
+    users: users.map((u) => ({
+      id: u._id.toString(),
+      fullName: u.fullName || '',
+      email: u.email || '',
+      phone: u.phone || '',
+      points: typeof u.points === 'number' ? u.points : 250,
+      lastLoginMethod: u.lastLoginMethod || 'email_otp',
+      createdAt: u.createdAt,
+      lastLoginAt: u.lastLoginAt
+    })),
+    loginLogs: loginLogs.map((l) => ({
+      id: l._id.toString(),
+      email: l.email || '',
+      phone: l.phone || '',
+      loginMethod: l.loginMethod || 'email_otp',
+      createdAt: l.createdAt
+    })),
+    orders: orders.map((o) => ({
+      id: o._id.toString(),
+      orderNumber: o.orderNumber,
+      customerName: o.customerName,
+      customerPhone: o.customerPhone,
+      customerEmail: o.customerEmail,
+      address: o.address,
+      city: o.city,
+      state: o.state,
+      pincode: o.pincode,
+      paymentMethod: o.paymentMethod,
+      appliedCoupon: o.appliedCoupon,
+      items: o.items || [],
+      subtotal: o.subtotal,
+      discountAmount: o.discountAmount,
+      grandTotal: o.grandTotal,
+      status: o.status || 'Confirmed',
+      createdAt: o.createdAt
+    }))
+  };
+}
+
+export async function updateUserPoints(userId, points) {
+  const db = await getDb();
+  const cleanPoints = Math.max(0, Math.round(Number(points) || 0));
+  await db.collection('users').updateOne(
+    { _id: new ObjectId(userId) },
+    { $set: { points: cleanPoints } }
+  );
+  return cleanPoints;
+}
+
+export async function updateOrderStatus(orderId, status) {
+  const db = await getDb();
+  const allowed = ['Confirmed', 'Hallmarking', 'Shipped', 'Delivered', 'Cancelled'];
+  const nextStatus = allowed.includes(status) ? status : 'Confirmed';
+  await db.collection('orders').updateOne(
+    { _id: new ObjectId(orderId) },
+    { $set: { status: nextStatus } }
+  );
+  return nextStatus;
+}
+
+export async function deleteUserById(userId) {
+  const db = await getDb();
+  const objId = new ObjectId(userId);
+  await db.collection('users').deleteOne({ _id: objId });
+  await db.collection('login_logs').deleteMany({ userId: objId });
+  return true;
 }

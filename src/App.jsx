@@ -27,6 +27,7 @@ import CertificateModal from './components/CertificateModal';
 import PincodeModal from './components/PincodeModal';
 import MobileBottomNav from './components/MobileBottomNav';
 import AuthModal from './components/AuthModal';
+import AdminPage from './components/AdminPage';
 
 import {
   SlidersHorizontal,
@@ -38,6 +39,30 @@ import {
 } from 'lucide-react';
 
 export default function App() {
+  const [isAdminRoute, setIsAdminRoute] = useState(
+    () => typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      setIsAdminRoute(window.location.pathname.startsWith('/admin'));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateToAdmin = () => {
+    window.history.pushState({}, '', '/admin');
+    setIsAdminRoute(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToStore = () => {
+    window.history.pushState({}, '', '/');
+    setIsAdminRoute(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   // Navigation & Filtering States
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedBudget, setSelectedBudget] = useState('all');
@@ -235,6 +260,10 @@ export default function App() {
     showToast('🎉 Free Luxury Velvet Box & Authenticity Card unlocked on your order!');
     setIsCartOpen(true);
   };
+
+  if (isAdminRoute) {
+    return <AdminPage onBackToStore={navigateToStore} />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] text-slate-900 pb-16 sm:pb-0">
@@ -465,6 +494,7 @@ export default function App() {
           if (el) el.scrollIntoView({ behavior: 'smooth' });
         }}
         onOpenCertificate={() => setIsCertificateOpen(true)}
+        onOpenAdmin={navigateToAdmin}
       />
 
       {/* MODALS & DRAWERS */}

@@ -14,7 +14,7 @@ import {
   Check
 } from 'lucide-react';
 
-export default function Footer({ onSelectCategory, onOpenCertificate }) {
+export default function Footer({ onSelectCategory, onOpenCertificate, onOpenAdmin }) {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
 
@@ -137,6 +137,20 @@ export default function Footer({ onSelectCategory, onOpenCertificate }) {
               <li><a href="#warranty" onClick={(e) => { e.preventDefault(); alert("6-Month Comprehensive Anti-Tarnish Warranty included with every purchase."); }} className="hover:text-white transition">Warranty & Replating</a></li>
               <li><button onClick={onOpenCertificate} className="hover:text-white transition text-left">BIS Hallmark Authenticity</button></li>
               <li><a href="#faq" className="hover:text-white transition">FAQs & Silver Care</a></li>
+              {onOpenAdmin && (
+                <li>
+                  <a
+                    href="/admin"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpenAdmin();
+                    }}
+                    className="hover:text-amber-300 transition text-left text-slate-500"
+                  >
+                    Admin Portal
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
 
