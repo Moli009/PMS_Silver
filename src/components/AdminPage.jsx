@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { PRODUCTS } from '../data/products';
+import { PRODUCTS, CATEGORIES, METAL_FINISHES, OCCASIONS } from '../data/products';
 import {
   ShieldCheck,
   Users,
@@ -22,8 +22,56 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Sparkles
+  Sparkles,
+  Upload,
+  Pencil,
+  X
 } from 'lucide-react';
+
+function compressImageFile(file, maxSize = 800, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = Math.round((height * maxSize) / width);
+            width = maxSize;
+          } else {
+            width = Math.round((width * maxSize) / height);
+            height = maxSize;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+const EMPTY_PRODUCT_FORM = {
+  name: '',
+  category: 'rings',
+  finish: 'silver',
+  occasion: 'everyday',
+  price: '',
+  originalPrice: '',
+  weight: '',
+  badge: 'New Arrival',
+  description: '',
+  inStock: true,
+  images: []
+};
 
 const ADMIN_TOKEN_KEY = 'pms_silver_admin_token';
 
@@ -73,6 +121,12 @@ export default function AdminPage({ onBackToStore }) {
   const [users, setUsers] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loginLogs, setLoginLogs] = useState([]);
+  const [customProducts, setCustomProducts] = useState([]);
+  const [showProductForm, setShowProductForm] = useState(false);
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM);
+  const [imageUrlInput, setImageUrlInput] = useState('');
+  const [savingProduct, setSavingProduct] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [toast, setToast] = useState('');
 
@@ -121,6 +175,7 @@ export default function AdminPage({ onBackToStore }) {
       setUsers(json.users || []);
       setOrders(json.orders || []);
       setLoginLogs(json.loginLogs || []);
+      setCustomProducts(json.products || []);
       setLoadingData(false);
     } catch (err) {
       setDataError('Network error while connecting to Admin API.');
@@ -263,6 +318,159 @@ export default function AdminPage({ onBackToStore }) {
     URL.revokeObjectURL(url);
   };
 
+  const handleImageFilesSelected = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    try {
+      const compressed = await Promise.all(files.slice(0, 4).map((f) => compressImageFile(f)));
+      setProductForm((prev) => ({
+        ...prev,
+        images: [...prev.images, ...compressed].slice(0, 4)
+      }));
+      showNotice(`Added ${compressed.length} photo(s)`);
+    } catch {
+      showNotice('Failed to process image file');
+    }
+    e.target.value = '';
+  };
+
+  const handleAddImageUrl = () => {
+    const url = imageUrlInput.trim();
+    if (!url) return;
+    setProductForm((prev) => ({
+      ...prev,
+      images: [...prev.images, url].slice(0, 4)
+    }));
+    setImageUrlInput('');
+  };
+
+  const handleSaveProduct = async (e) => {
+    e.preventDefault();
+    if (!productForm.name.trim() || !productForm.price) {
+      showNotice('Please enter product name and selling price');
+      return;
+    }
+    if (!productForm.images || productForm.images.length === 0) {
+      showNotice('Please upload at least one product photo');
+      return;
+    }
+
+    setSavingProduct(true);
+    try {
+      const isEdit = Boolean(editingProductId);
+      const res = await fetch('/api/admin-data', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({
+          action: isEdit ? 'update_product' : 'add_product',
+          productId: editingProductId,
+          product: {
+            ...productForm,
+            price: Number(productForm.price),
+            originalPrice: Number(productForm.originalPrice || productForm.price)
+          }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showNotice(data.error || 'Could not save product');
+        setSavingProduct(false);
+        return;
+      }
+
+      if (isEdit) {
+        setCustomProducts((prev) =>
+          prev.map((p) => (p.id === editingProductId ? data.product : p))
+        );
+        showNotice('Product updated on live store!');
+      } else {
+        setCustomProducts((prev) => [data.product, ...prev]);
+        showNotice('Product published live to website!');
+      }
+      setProductForm(EMPTY_PRODUCT_FORM);
+      setEditingProductId(null);
+      setShowProductForm(false);
+    } catch {
+      showNotice('Network error saving product');
+    } finally {
+      setSavingProduct(false);
+    }
+  };
+
+  const handleStartEditProduct = (p) => {
+    setEditingProductId(p.id);
+    setProductForm({
+      name: p.name || '',
+      category: p.category || 'rings',
+      finish: p.finish || 'silver',
+      occasion: p.occasion || 'everyday',
+      price: String(p.price || ''),
+      originalPrice: String(p.originalPrice || p.price || ''),
+      weight: p.specifications?.weight || '',
+      badge: p.badge || 'New Arrival',
+      description: p.description || '',
+      inStock: p.inStock !== false,
+      images: p.images || []
+    });
+    setShowProductForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleToggleProductStock = async (p) => {
+    setBusyId(p.id);
+    try {
+      const res = await fetch('/api/admin-data', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({
+          action: 'update_product',
+          productId: p.id,
+          product: { inStock: !p.inStock }
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setCustomProducts((prev) => prev.map((item) => (item.id === p.id ? data.product : item)));
+        showNotice(`${p.name} marked ${data.product.inStock ? 'In Stock' : 'Out of Stock'}`);
+      }
+    } catch {
+      showNotice('Failed to update stock');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteProduct = async (p) => {
+    if (!window.confirm(`Delete "${p.name}" from live website and MongoDB?`)) return;
+    setBusyId(p.id);
+    try {
+      const res = await fetch('/api/admin-data', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`
+        },
+        body: JSON.stringify({ action: 'delete_product', productId: p.id })
+      });
+      if (res.ok) {
+        setCustomProducts((prev) => prev.filter((item) => item.id !== p.id));
+        showNotice('Product deleted');
+      }
+    } catch {
+      showNotice('Error deleting product');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const allProducts = [...customProducts, ...PRODUCTS];
+
   const q = searchQuery.trim().toLowerCase();
 
   const filteredUsers = users.filter((u) =>
@@ -286,7 +494,7 @@ export default function AdminPage({ onBackToStore }) {
     (l.phone || '').toLowerCase().includes(q)
   );
 
-  const filteredProducts = PRODUCTS.filter((p) =>
+  const filteredProducts = allProducts.filter((p) =>
     !q ||
     p.name.toLowerCase().includes(q) ||
     p.category.toLowerCase().includes(q) ||
@@ -527,10 +735,10 @@ export default function AdminPage({ onBackToStore }) {
               <Gem className="w-4 h-4 text-emerald-600" />
             </div>
             <p className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 mt-1">
-              {PRODUCTS.length}
+              {allProducts.length}
             </p>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              925 Sterling Silver SKUs
+              {customProducts.length} custom + {PRODUCTS.length} built-in
             </p>
           </div>
         </div>
@@ -542,7 +750,7 @@ export default function AdminPage({ onBackToStore }) {
               { id: 'customers', label: `Customers (${users.length})` },
               { id: 'orders', label: `Orders (${orders.length})` },
               { id: 'logs', label: `Login Logs (${loginLogs.length})` },
-              { id: 'catalogue', label: `Catalogue (${PRODUCTS.length})` }
+              { id: 'catalogue', label: `Products (${allProducts.length})` }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -802,62 +1010,367 @@ export default function AdminPage({ onBackToStore }) {
           </div>
         )}
 
-        {/* TAB 4: CATALOGUE */}
+        {/* TAB 4: PRODUCTS & CATALOGUE MANAGER */}
         {activeTab === 'catalogue' && (
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-stone-50 border-b border-stone-200 text-[11px] uppercase tracking-wider text-slate-500">
-                  <tr>
-                    <th className="py-3 px-4">Product</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Finish</th>
-                    <th className="py-3 px-4">Price</th>
-                    <th className="py-3 px-4">MRP</th>
-                    <th className="py-3 px-4">Rating</th>
-                    <th className="py-3 px-4">Stock</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100">
-                  {filteredProducts.map((p) => (
-                    <tr key={p.id} className="hover:bg-stone-50/70">
-                      <td className="py-2.5 px-4">
-                        <div className="flex items-center space-x-2.5">
-                          <img
-                            src={p.images[0]}
-                            alt={p.name}
-                            className="w-9 h-9 rounded-lg object-cover border border-stone-200 shrink-0"
-                          />
-                          <div>
-                            <p className="font-semibold text-slate-900">{p.name}</p>
-                            <p className="text-[10px] text-slate-400 uppercase">{p.id}</p>
-                          </div>
+          <div className="space-y-4">
+            {/* Top Action Bar */}
+            <div className="bg-white rounded-2xl p-4 border border-stone-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-lg font-bold text-slate-900">
+                  Store Product Manager
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Upload photos directly from your phone or PC, pick a category, and publish live to www.pmssilver.com.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setEditingProductId(null);
+                  setProductForm(EMPTY_PRODUCT_FORM);
+                  setShowProductForm((prev) => !prev);
+                }}
+                className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center space-x-1.5 shadow-sm shrink-0 transition"
+              >
+                {showProductForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4 text-amber-300" />}
+                <span>{showProductForm ? 'Close Form' : 'Add New Product'}</span>
+              </button>
+            </div>
+
+            {/* Add / Edit Product Form */}
+            {showProductForm && (
+              <form onSubmit={handleSaveProduct} className="bg-white rounded-2xl p-5 sm:p-6 border border-amber-300/70 shadow-md space-y-4">
+                <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+                  <h3 className="font-serif font-bold text-base text-slate-900">
+                    {editingProductId ? 'Edit Product' : 'Add Product to Live Website'}
+                  </h3>
+                  <span className="text-[10px] bg-amber-50 text-amber-900 font-bold px-2.5 py-0.5 rounded-full border border-amber-200">
+                    Saved in MongoDB
+                  </span>
+                </div>
+
+                {/* Photo Uploader */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Product Photos (1 to 4 photos)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="cursor-pointer bg-stone-50 hover:bg-stone-100 border-2 border-dashed border-stone-300 rounded-2xl px-4 py-3 flex items-center space-x-2 text-xs font-semibold text-slate-700 transition">
+                      <Upload className="w-4 h-4 text-amber-600" />
+                      <span>Upload from Phone / PC</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleImageFilesSelected}
+                        className="hidden"
+                      />
+                    </label>
+
+                    <div className="flex flex-1 min-w-[220px] gap-1.5">
+                      <input
+                        type="url"
+                        value={imageUrlInput}
+                        onChange={(e) => setImageUrlInput(e.target.value)}
+                        placeholder="Or paste an image URL..."
+                        className="flex-1 text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddImageUrl}
+                        className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-xs font-semibold rounded-xl text-slate-800"
+                      >
+                        Add URL
+                      </button>
+                    </div>
+                  </div>
+
+                  {productForm.images.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 pt-2">
+                      {productForm.images.map((imgSrc, idx) => (
+                        <div key={idx} className="relative w-20 h-20 rounded-xl overflow-hidden border border-stone-200 shadow-2xs">
+                          <img src={imgSrc} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProductForm((prev) => ({
+                                ...prev,
+                                images: prev.images.filter((_, i) => i !== idx)
+                              }))
+                            }
+                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/80 text-white flex items-center justify-center text-[10px]"
+                            title="Remove photo"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
                         </div>
-                      </td>
-                      <td className="py-2.5 px-4 capitalize text-slate-700">{p.category}</td>
-                      <td className="py-2.5 px-4 capitalize text-slate-600">{p.finish}</td>
-                      <td className="py-2.5 px-4 font-bold text-slate-900">
-                        ₹{p.price.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-2.5 px-4 text-slate-400 line-through">
-                        ₹{p.originalPrice.toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-2.5 px-4 text-amber-700 font-semibold">
-                        ★ {p.rating} ({p.reviews})
-                      </td>
-                      <td className="py-2.5 px-4">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          p.inStock
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-rose-50 text-rose-700 border border-rose-200'
-                        }`}>
-                          {p.inStock ? 'In Stock' : 'Out of Stock'}
-                        </span>
-                      </td>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Product Fields */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  <div className="sm:col-span-2 lg:col-span-1">
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Product Name *</label>
+                    <input
+                      required
+                      type="text"
+                      value={productForm.name}
+                      onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
+                      placeholder="e.g. Royal Silver Kundan Jhumka"
+                      className="w-full text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Category *</label>
+                    <select
+                      value={productForm.category}
+                      onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
+                      className="w-full text-xs p-2.5 rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    >
+                      {CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Metal Finish</label>
+                    <select
+                      value={productForm.finish}
+                      onChange={(e) => setProductForm({ ...productForm, finish: e.target.value })}
+                      className="w-full text-xs p-2.5 rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    >
+                      {METAL_FINISHES.filter((f) => f.id !== 'all').map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Selling Price (₹) *</label>
+                    <input
+                      required
+                      type="number"
+                      min="1"
+                      value={productForm.price}
+                      onChange={(e) => setProductForm({ ...productForm, price: e.target.value })}
+                      placeholder="1899"
+                      className="w-full text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Original MRP (₹)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={productForm.originalPrice}
+                      onChange={(e) => setProductForm({ ...productForm, originalPrice: e.target.value })}
+                      placeholder="2999"
+                      className="w-full text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Occasion</label>
+                    <select
+                      value={productForm.occasion}
+                      onChange={(e) => setProductForm({ ...productForm, occasion: e.target.value })}
+                      className="w-full text-xs p-2.5 rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    >
+                      {OCCASIONS.filter((o) => o.id !== 'all').map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Badge Label</label>
+                    <input
+                      type="text"
+                      value={productForm.badge}
+                      onChange={(e) => setProductForm({ ...productForm, badge: e.target.value })}
+                      placeholder="New Arrival / Bestseller"
+                      className="w-full text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Weight (optional)</label>
+                    <input
+                      type="text"
+                      value={productForm.weight}
+                      onChange={(e) => setProductForm({ ...productForm, weight: e.target.value })}
+                      placeholder="e.g. 4.5 grams"
+                      className="w-full text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    />
+                  </div>
+
+                  <div className="flex items-end pb-1">
+                    <label className="inline-flex items-center space-x-2 text-xs font-medium text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={productForm.inStock}
+                        onChange={(e) => setProductForm({ ...productForm, inStock: e.target.checked })}
+                        className="rounded border-stone-300 text-slate-900 focus:ring-slate-900"
+                      />
+                      <span>In Stock &amp; Available</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>
+                  <textarea
+                    rows={2}
+                    value={productForm.description}
+                    onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
+                    placeholder="Describe purity, stone details, gifting appeal..."
+                    className="w-full text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowProductForm(false);
+                      setEditingProductId(null);
+                      setProductForm(EMPTY_PRODUCT_FORM);
+                    }}
+                    className="text-xs px-4 py-2.5 rounded-xl border border-stone-300 text-slate-700 hover:bg-stone-100 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingProduct}
+                    className="bg-slate-900 hover:bg-slate-800 disabled:bg-slate-600 text-white text-xs font-semibold px-6 py-2.5 rounded-xl shadow-md flex items-center space-x-1.5"
+                  >
+                    {savingProduct ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
+                        <span>Publishing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <span>{editingProductId ? 'Update Product' : 'Publish to Store'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Products Table */}
+            <div className="bg-white rounded-2xl border border-stone-200 shadow-2xs overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-stone-50 border-b border-stone-200 text-[11px] uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="py-3 px-4">Product</th>
+                      <th className="py-3 px-4">Category</th>
+                      <th className="py-3 px-4">Finish</th>
+                      <th className="py-3 px-4">Price</th>
+                      <th className="py-3 px-4">MRP</th>
+                      <th className="py-3 px-4">Stock</th>
+                      <th className="py-3 px-4 text-right">Manage</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {filteredProducts.map((p) => (
+                      <tr key={p.id} className="hover:bg-stone-50/70">
+                        <td className="py-2.5 px-4">
+                          <div className="flex items-center space-x-2.5">
+                            <img
+                              src={p.images[0]}
+                              alt={p.name}
+                              className="w-10 h-10 rounded-lg object-cover border border-stone-200 shrink-0"
+                            />
+                            <div>
+                              <div className="flex items-center space-x-1.5">
+                                <p className="font-semibold text-slate-900">{p.name}</p>
+                                {p.isCustom && (
+                                  <span className="text-[9px] bg-amber-100 text-amber-900 font-bold px-1.5 py-0.5 rounded-full">
+                                    MongoDB
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[10px] text-slate-400">
+                                ★ {p.rating} ({p.reviewCount || p.reviews || 0})
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-4 capitalize text-slate-700">{p.category}</td>
+                        <td className="py-2.5 px-4 capitalize text-slate-600">{p.finish}</td>
+                        <td className="py-2.5 px-4 font-bold text-slate-900">
+                          ₹{Number(p.price || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2.5 px-4 text-slate-400 line-through">
+                          ₹{Number(p.originalPrice || p.price || 0).toLocaleString('en-IN')}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          {p.isCustom ? (
+                            <button
+                              onClick={() => handleToggleProductStock(p)}
+                              disabled={busyId === p.id}
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold cursor-pointer transition ${
+                                p.inStock
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
+                              }`}
+                              title="Click to toggle stock"
+                            >
+                              {p.inStock ? 'In Stock' : 'Out of Stock'}
+                            </button>
+                          ) : (
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              p.inStock
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : 'bg-rose-50 text-rose-700 border border-rose-200'
+                            }`}>
+                              {p.inStock ? 'In Stock' : 'Out of Stock'}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                          {p.isCustom ? (
+                            <div className="inline-flex items-center space-x-1">
+                              <button
+                                onClick={() => handleStartEditProduct(p)}
+                                className="p-1.5 rounded-lg text-slate-600 hover:bg-stone-100 hover:text-slate-900"
+                                title="Edit product"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => handleDeleteProduct(p)}
+                                disabled={busyId === p.id}
+                                className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 hover:text-rose-700"
+                                title="Delete product"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-slate-400">Built-in</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}

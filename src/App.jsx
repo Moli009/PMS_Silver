@@ -100,6 +100,27 @@ export default function App() {
     }
   });
   const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [customProducts, setCustomProducts] = useState([]);
+
+  // Fetch custom products added via Admin Portal (MongoDB)
+  useEffect(() => {
+    let active = true;
+    fetch('/api/products')
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && Array.isArray(data?.products)) {
+          setCustomProducts(data.products);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAdminRoute]);
+
+  const allProducts = useMemo(() => {
+    return [...customProducts, ...PRODUCTS];
+  }, [customProducts]);
 
   // Notification Toast State
   const [toastMessage, setToastMessage] = useState(null);
@@ -123,7 +144,7 @@ export default function App() {
 
   // Filtered and Sorted Products computation
   const filteredProducts = useMemo(() => {
-    return PRODUCTS.filter((product) => {
+    return allProducts.filter((product) => {
       // Category filter
       if (selectedCategory !== 'all' && product.category !== selectedCategory) {
         return false;
@@ -153,7 +174,7 @@ export default function App() {
       if (sortBy === 'newest') return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
       return b.reviewCount - a.reviewCount; // 'popular'
     });
-  }, [selectedCategory, selectedFinish, selectedOccasion, selectedBudget, sortBy]);
+  }, [allProducts, selectedCategory, selectedFinish, selectedOccasion, selectedBudget, sortBy]);
 
   // Cart operations
   const handleAddToCart = (product) => {
@@ -219,8 +240,8 @@ export default function App() {
   };
 
   const wishlistedProducts = useMemo(() => {
-    return PRODUCTS.filter((p) => wishlist.includes(p.id));
-  }, [wishlist]);
+    return allProducts.filter((p) => wishlist.includes(p.id));
+  }, [allProducts, wishlist]);
 
   // Reset Filters
   const handleResetFilters = () => {
@@ -555,6 +576,7 @@ export default function App() {
       <SearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
+        products={allProducts}
         onSelectProduct={(p) => setQuickViewProduct(p)}
         onSelectCategory={(cat) => setSelectedCategory(cat)}
       />

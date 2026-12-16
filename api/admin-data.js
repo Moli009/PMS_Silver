@@ -3,6 +3,9 @@ import {
   updateUserPoints,
   updateOrderStatus,
   deleteUserById,
+  createProduct,
+  updateProductById,
+  deleteProductById,
   DbNotConfiguredError
 } from './_db.js';
 import { verifyAdminSessionToken } from './admin-auth.js';
@@ -36,7 +39,7 @@ export default async function handler(req, res) {
       if (typeof body === 'string') {
         try { body = JSON.parse(body); } catch { body = {}; }
       }
-      const { action, userId, points, orderId, status } = body || {};
+      const { action, userId, points, orderId, status, productId, product } = body || {};
 
       if (action === 'update_points') {
         const updatedPoints = await updateUserPoints(userId, points);
@@ -53,6 +56,21 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true });
       }
 
+      if (action === 'add_product') {
+        const created = await createProduct(product || {});
+        return res.status(200).json({ success: true, product: created });
+      }
+
+      if (action === 'update_product') {
+        const updated = await updateProductById(productId, product || {});
+        return res.status(200).json({ success: true, product: updated });
+      }
+
+      if (action === 'delete_product') {
+        await deleteProductById(productId);
+        return res.status(200).json({ success: true });
+      }
+
       return res.status(400).json({ error: 'Unknown admin action.' });
     }
 
@@ -62,6 +80,6 @@ export default async function handler(req, res) {
     if (error instanceof DbNotConfiguredError || error.needsDbConfig) {
       return res.status(500).json({ error: error.message, needsDbConfig: true });
     }
-    return res.status(500).json({ error: error.message || 'Failed to load admin data.' });
+    return res.status(500).json({ error: error.message || 'Failed to process admin request.' });
   }
 }

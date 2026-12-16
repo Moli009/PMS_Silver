@@ -179,7 +179,7 @@ export async function saveOrder(orderData) {
 export async function getAdminDashboardData() {
   const db = await getDb();
 
-  const [users, loginLogs, orders, totalUsers, totalLogs, totalOrders] = await Promise.all([
+  const [users, loginLogs, orders, customProducts, totalUsers, totalLogs, totalOrders] = await Promise.all([
     db.collection('users')
       .find({}, { projection: { passwordHash: 0 } })
       .sort({ lastLoginAt: -1 })
@@ -194,6 +194,11 @@ export async function getAdminDashboardData() {
       .find({})
       .sort({ createdAt: -1 })
       .limit(100)
+      .toArray(),
+    db.collection('products')
+      .find({})
+      .sort({ createdAt: -1 })
+      .limit(200)
       .toArray(),
     db.collection('users').countDocuments(),
     db.collection('login_logs').countDocuments(),
@@ -249,7 +254,8 @@ export async function getAdminDashboardData() {
       grandTotal: o.grandTotal,
       status: o.status || 'Confirmed',
       createdAt: o.createdAt
-    }))
+    })),
+    products: customProducts.map(formatProductDoc)
   };
 }
 
@@ -279,5 +285,125 @@ export async function deleteUserById(userId) {
   const objId = new ObjectId(userId);
   await db.collection('users').deleteOne({ _id: objId });
   await db.collection('login_logs').deleteMany({ userId: objId });
+  return true;
+}
+
+export function formatProductDoc(p) {
+  const price = Number(p.price || 0);
+  const originalPrice = Number(p.originalPrice || price);
+  const computedDiscount =
+    originalPrice > price && originalPrice > 0
+      ? `${Math.round(((originalPrice - price) / originalPrice) * 100)}% OFF`
+      : '';
+
+  return {
+    id: p._id ? p._id.toString() : p.id,
+    name: p.name || '925 Silver Piece',
+    category: p.category || 'rings',
+    finish: p.finish || 'silver',
+    price,
+    originalPrice,
+    discount: p.discount || computedDiscount,
+    rating: Number(p.rating || 4.9),
+    reviewCount: Number(p.reviewCount || 15),
+    badge: p.badge || 'New Arrival',
+    isNew: p.isNew !== false,
+    occasion: p.occasion || 'everyday',
+    images: Array.isArray(p.images) && p.images.length > 0 ? p.images : ['/pms-logo.png'],
+    description: p.description || 'Handcrafted in certified 925 sterling silver with anti-tarnish rhodium finish.',
+    specifications: {
+      purity: p.purity || '925 Hallmarked Sterling Silver',
+      hallmark: 'BIS 925 Certified',
+      warranty: '6 Months Anti-Tarnish Warranty',
+      ...(p.weight ? { weight: p.weight } : {}),
+      ...(p.specifications || {})
+    },
+    inStock: p.inStock !== false,
+    dispatchTime: p.dispatchTime || 'Dispatches in 24 Hours',
+    isCustom: true,
+    createdAt: p.createdAt
+  };
+}
+
+export async function getPublicProducts() {
+  const db = await getDb();
+  const list = await db
+    .collection('products')
+    .find({})
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .toArray();
+  return list.map(formatProductDoc);
+}
+
+export async function createProduct(data) {
+  const db = await getDb();
+  const now = new Date();
+  const price = Math.max(1, Math.round(Number(data.price || 0)));
+  const originalPrice = Math.max(price, Math.round(Number(data.originalPrice || price)));
+  const images = Array.isArray(data.images)
+    ? data.images.filter((img) => typeof img === 'string' && img.trim().length > 0)
+    : [];
+
+  if (!data.name || !data.name.trim()) {
+    throw new Error('Product name is required.');
+  }
+  if (!price || price <= 0) {
+    throw new Error('Please enter a valid selling price.');
+  }
+  if (images.length === 0) {
+    throw new Error('Please upload or provide at least one product image.');
+  }
+
+  const doc = {
+    name: data.name.trim(),
+    category: (data.category || 'rings').trim(),
+    finish: (data.finish || 'silver').trim(),
+    price,
+    originalPrice,
+    badge: (data.badge || 'New Arrival').trim(),
+    occasion: (data.occasion || 'everyday').trim(),
+    images,
+    description: (data.description || 'Handcrafted in certified 925 sterling silver with anti-tarnish protection.').trim(),
+    purity: (data.purity || '925 Hallmarked Sterling Silver').trim(),
+    weight: (data.weight || '').trim(),
+    inStock: data.inStock !== false,
+    dispatchTime: (data.dispatchTime || 'Dispatches in 24 Hours').trim(),
+    isNew: true,
+    rating: 4.9,
+    reviewCount: 15,
+    createdAt: now,
+    updatedAt: now
+  };
+
+  const result = await db.collection('products').insertOne(doc);
+  return formatProductDoc({ ...doc, _id: result.insertedId });
+}
+
+export async function updateProductById(productId, data) {
+  const db = await getDb();
+  const updates = { updatedAt: new Date() };
+
+  if (typeof data.name === 'string' && data.name.trim()) updates.name = data.name.trim();
+  if (typeof data.category === 'string') updates.category = data.category.trim();
+  if (typeof data.finish === 'string') updates.finish = data.finish.trim();
+  if (typeof data.occasion === 'string') updates.occasion = data.occasion.trim();
+  if (typeof data.badge === 'string') updates.badge = data.badge.trim();
+  if (typeof data.description === 'string') updates.description = data.description.trim();
+  if (typeof data.weight === 'string') updates.weight = data.weight.trim();
+  if (typeof data.inStock === 'boolean') updates.inStock = data.inStock;
+  if (data.price !== undefined) updates.price = Math.max(1, Math.round(Number(data.price)));
+  if (data.originalPrice !== undefined) updates.originalPrice = Math.max(1, Math.round(Number(data.originalPrice)));
+  if (Array.isArray(data.images) && data.images.length > 0) updates.images = data.images;
+
+  const objId = new ObjectId(productId);
+  await db.collection('products').updateOne({ _id: objId }, { $set: updates });
+  const updated = await db.collection('products').findOne({ _id: objId });
+  return formatProductDoc(updated);
+}
+
+export async function deleteProductById(productId) {
+  const db = await getDb();
+  await db.collection('products').deleteOne({ _id: new ObjectId(productId) });
   return true;
 }

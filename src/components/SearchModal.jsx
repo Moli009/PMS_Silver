@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Star, ArrowRight, Sparkles } from 'lucide-react';
 import { PRODUCTS } from '../data/products';
 
-export default function SearchModal({ isOpen, onClose, onSelectProduct, onSelectCategory }) {
+export default function SearchModal({ isOpen, onClose, products = PRODUCTS, onSelectProduct, onSelectCategory }) {
   const [query, setQuery] = useState('');
   const inputRef = useRef(null);
 
@@ -17,8 +17,8 @@ export default function SearchModal({ isOpen, onClose, onSelectProduct, onSelect
   if (!isOpen) return null;
 
   const filtered = query.trim() === '' 
-    ? PRODUCTS.slice(0, 4) 
-    : PRODUCTS.filter(p => 
+    ? products.slice(0, 4) 
+    : products.filter(p => 
         p.name.toLowerCase().includes(query.toLowerCase()) ||
         p.category.toLowerCase().includes(query.toLowerCase()) ||
         p.description.toLowerCase().includes(query.toLowerCase()) ||
