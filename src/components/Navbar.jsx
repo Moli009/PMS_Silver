@@ -408,15 +408,18 @@ export default function Navbar({
 
             {/* Instagram */}
             <a
-              href="https://instagram.com"
+              href="https://www.instagram.com/pmsbypreeti/"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full text-left px-3 py-3.5 rounded-sm flex items-center justify-between text-slate-900 hover:bg-stone-50 transition"
             >
               <span className="flex items-center space-x-2.5">
-                <Instagram className="w-4 h-4 text-stone-500" />
+                <Instagram className="w-4 h-4 text-rose-600" />
                 <span className="font-serif text-sm tracking-[0.12em] uppercase">
                   INSTAGRAM
+                </span>
+                <span className="text-[10px] text-stone-400 font-medium tracking-normal normal-case">
+                  @pmsbypreeti
                 </span>
               </span>
               <ChevronRight className="w-4 h-4 text-stone-400 shrink-0" />

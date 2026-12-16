@@ -175,7 +175,16 @@ export default function Footer({ onSelectCategory, onOpenCertificate, onOpenAdmi
             </ul>
 
             <div className="mt-4 flex items-center space-x-3 text-slate-400">
-              <span className="p-2 rounded-full bg-slate-900 hover:text-white transition cursor-pointer"><Instagram className="w-4 h-4" /></span>
+              <a
+                href="https://www.instagram.com/pmsbypreeti/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Follow @pmsbypreeti on Instagram"
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 hover:text-amber-300 border border-slate-800 transition"
+              >
+                <Instagram className="w-4 h-4 text-rose-400" />
+                <span className="text-[11px] font-medium">@pmsbypreeti</span>
+              </a>
               <span className="p-2 rounded-full bg-slate-900 hover:text-white transition cursor-pointer"><Facebook className="w-4 h-4" /></span>
               <span className="p-2 rounded-full bg-slate-900 hover:text-white transition cursor-pointer"><Twitter className="w-4 h-4" /></span>
             </div>
