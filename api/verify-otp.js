@@ -51,10 +51,10 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid verification code. Please check your email and try again.' });
     }
 
-    // Save verified login details to PostgreSQL database
+    // Save verified login details to MongoDB database
     const user = await saveUserLogin({
       email: cleanEmail,
-      fullName: fullName || cleanEmail.split('@')[0],
+      fullName: fullName || '',
       phone: phone || '',
       method: 'email_otp'
     });

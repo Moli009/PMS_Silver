@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   X,
   Mail,
-  Lock,
   Sparkles,
   CheckCircle2,
   Gift,
@@ -13,10 +12,8 @@ import {
   Award,
   Loader2,
   RefreshCw,
-  Eye,
-  EyeOff,
-  KeyRound,
-  ArrowLeft
+  UserPlus,
+  LogIn
 } from 'lucide-react';
 
 export default function AuthModal({
@@ -26,18 +23,13 @@ export default function AuthModal({
   onLogin,
   onLogout
 }) {
-  const [mode, setMode] = useState('otp'); // 'otp' | 'email'
+  const [authTab, setAuthTab] = useState('login'); // 'login' | 'register'
   const [step, setStep] = useState('input'); // 'input' | 'verify'
-  const [passwordSubMode, setPasswordSubMode] = useState('login'); // 'login' | 'register' | 'forgot'
-  const [resetStep, setResetStep] = useState('request'); // 'request' | 'verify'
 
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState('');
   const [token, setToken] = useState('');
@@ -49,18 +41,23 @@ export default function AuthModal({
 
   const handleSendOtp = async (e) => {
     e.preventDefault();
-    if (!fullName || !fullName.trim()) {
-      setError('Please enter your full name');
-      return;
+
+    if (authTab === 'register') {
+      if (!fullName || !fullName.trim()) {
+        setError('Please enter your full name');
+        return;
+      }
+      if (!phoneNumber || phoneNumber.length < 10) {
+        setError('Please enter a valid 10-digit mobile number');
+        return;
+      }
     }
-    if (!phoneNumber || phoneNumber.length < 10) {
-      setError('Please enter a valid 10-digit mobile number');
-      return;
-    }
+
     if (!email || !email.includes('@') || !email.includes('.')) {
       setError('Please enter a valid email address to receive your verification code');
       return;
     }
+
     setError('');
     setIsLoading(true);
 
@@ -68,7 +65,11 @@ export default function AuthModal({
       const response = await fetch('/api/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), fullName: fullName.trim() })
+        body: JSON.stringify({
+          email: email.trim(),
+          fullName: authTab === 'register' ? fullName.trim() : '',
+          purpose: authTab
+        })
       });
 
       const data = await response.json();
@@ -78,6 +79,8 @@ export default function AuthModal({
           setError(
             'Email sender (pmsdhampur25@gmail.com) requires Google App Password. Please set GMAIL_APP_PASSWORD in Vercel settings.'
           );
+        } else if (data.needsDbConfig) {
+          setError('MongoDB is not connected yet. Please add MONGODB_URI in Vercel Environment Variables.');
         } else {
           setError(data.error || 'Failed to dispatch email. Please try again.');
         }
@@ -100,7 +103,7 @@ export default function AuthModal({
   const handleVerifyOtp = async (e) => {
     e.preventDefault();
     if (!otp || otp.trim().length < 4) {
-      setError('Please enter the verification code sent to your email');
+      setError('Please enter the 6-digit verification code sent to your email');
       return;
     }
     setError('');
@@ -115,8 +118,8 @@ export default function AuthModal({
           otp: otp.trim(),
           token,
           expiresAt,
-          fullName: fullName.trim(),
-          phone: `+91 ${phoneNumber}`
+          fullName: authTab === 'register' ? fullName.trim() : '',
+          phone: authTab === 'register' && phoneNumber ? `+91 ${phoneNumber}` : ''
         })
       });
 
@@ -134,7 +137,7 @@ export default function AuthModal({
 
       const user = data.user || {
         name: fullName.trim() || email.split('@')[0],
-        phone: `+91 ${phoneNumber}`,
+        phone: phoneNumber ? `+91 ${phoneNumber}` : '',
         email: email.trim(),
         points: 250,
         joinedDate: 'Member'
@@ -145,143 +148,6 @@ export default function AuthModal({
     } catch (err) {
       console.error('Verify OTP error:', err);
       setError('Verification service unavailable. Please try again.');
-      setIsVerifying(false);
-    }
-  };
-
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-    if (!email || !email.includes('@')) {
-      setError('Please enter a valid email address');
-      return;
-    }
-    if (passwordSubMode === 'register') {
-      if (!fullName || !fullName.trim()) {
-        setError('Please enter your full name');
-        return;
-      }
-      if (!phoneNumber || phoneNumber.length < 10) {
-        setError('Please enter a valid 10-digit mobile number');
-        return;
-      }
-    }
-    if (!password || password.length < 4) {
-      setError('Password must be at least 4 characters long');
-      return;
-    }
-
-    setError('');
-    setIsLoading(true);
-
-    try {
-      const response = await fetch('/api/auth-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: passwordSubMode === 'register' ? 'register' : 'login',
-          email: email.trim(),
-          password,
-          fullName: passwordSubMode === 'register' ? fullName.trim() : '',
-          phone: passwordSubMode === 'register' && phoneNumber ? `+91 ${phoneNumber}` : ''
-        })
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        if (data.needsDbConfig) {
-          setError('MongoDB is not connected yet. Please add MONGODB_URI in Vercel Environment Variables.');
-        } else {
-          setError(data.error || 'Sign in failed. Please check your details.');
-        }
-        setIsLoading(false);
-        return;
-      }
-
-      onLogin(data.user);
-      onClose();
-      setIsLoading(false);
-    } catch (err) {
-      console.error('Password login error:', err);
-      setError('Unable to reach authentication server. Please try again.');
-      setIsLoading(false);
-    }
-  };
-
-  const handleSendResetOtp = async (e) => {
-    e.preventDefault();
-    if (!email || !email.includes('@') || !email.includes('.')) {
-      setError('Please enter your registered email address');
-      return;
-    }
-    setError('');
-    setIsLoading(true);
-
-    try {
-      const response = await fetch('/api/send-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), purpose: 'reset' })
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.error || 'Could not send reset code.');
-        setIsLoading(false);
-        return;
-      }
-
-      setToken(data.token);
-      setExpiresAt(data.expiresAt);
-      setOtp('');
-      setNewPassword('');
-      setResetStep('verify');
-      setIsLoading(false);
-    } catch {
-      setError('Could not connect to email server.');
-      setIsLoading(false);
-    }
-  };
-
-  const handleConfirmResetPassword = async (e) => {
-    e.preventDefault();
-    if (!otp || otp.trim().length < 4) {
-      setError('Please enter the 6-digit code sent to your email');
-      return;
-    }
-    if (!newPassword || newPassword.length < 4) {
-      setError('New password must be at least 4 characters long');
-      return;
-    }
-    setError('');
-    setIsVerifying(true);
-
-    try {
-      const response = await fetch('/api/auth-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'reset_password',
-          email: email.trim(),
-          otp: otp.trim(),
-          token,
-          expiresAt,
-          newPassword
-        })
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.error || 'Could not reset password.');
-        setIsVerifying(false);
-        return;
-      }
-
-      onLogin(data.user);
-      onClose();
-      setIsVerifying(false);
-    } catch {
-      setError('Unable to reset password right now. Please try again.');
       setIsVerifying(false);
     }
   };
@@ -389,7 +255,7 @@ export default function AuthModal({
               </div>
             </div>
           ) : (
-            /* IF LOGGED OUT: SHOW SIGN IN / REGISTER FORM */
+            /* IF LOGGED OUT: OTP-ONLY SIGN IN & CREATE ACCOUNT */
             <div>
               {/* Top Luxury Banner */}
               <div className="bg-gradient-to-r from-slate-900 to-stone-900 text-white p-6 relative overflow-hidden">
@@ -405,47 +271,48 @@ export default function AuthModal({
                   </div>
                 </div>
                 <h3 className="font-serif text-xl sm:text-2xl font-bold">
-                  Sign In to PMS Silver Trend
+                  {authTab === 'login' ? 'Sign In with Email OTP' : 'Create Your Silver Account'}
                 </h3>
                 <p className="text-xs text-slate-300 mt-1">
                   Lala Pradeep Kumar Mohit Agarwal Saraf • 925 Hallmark Privileges
                 </p>
               </div>
 
-              {/* Mode Toggle: Email OTP vs Password */}
+              {/* Mode Toggle: Sign In vs Create Account */}
               <div className="px-6 pt-4 flex border-b border-stone-100 text-xs font-semibold">
                 <button
                   onClick={() => {
-                    setMode('otp');
+                    setAuthTab('login');
                     setStep('input');
                     setError('');
                   }}
                   className={`flex-1 pb-3 text-center transition border-b-2 ${
-                    mode === 'otp'
+                    authTab === 'login'
                       ? 'border-slate-900 text-slate-900'
                       : 'border-transparent text-slate-400 hover:text-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-center space-x-1.5">
-                    <Mail className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Instant Email OTP</span>
+                    <LogIn className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Sign In</span>
                   </div>
                 </button>
 
                 <button
                   onClick={() => {
-                    setMode('email');
+                    setAuthTab('register');
+                    setStep('input');
                     setError('');
                   }}
                   className={`flex-1 pb-3 text-center transition border-b-2 ${
-                    mode === 'email'
+                    authTab === 'register'
                       ? 'border-slate-900 text-slate-900'
                       : 'border-transparent text-slate-400 hover:text-slate-700'
                   }`}
                 >
                   <div className="flex items-center justify-center space-x-1.5">
-                    <Lock className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Password Login</span>
+                    <UserPlus className="w-3.5 h-3.5 text-slate-500" />
+                    <span>Create Account</span>
                   </div>
                 </button>
               </div>
@@ -458,11 +325,10 @@ export default function AuthModal({
                   </div>
                 )}
 
-                {/* EMAIL OTP FLOW */}
-                {mode === 'otp' && (
-                  <>
-                    {step === 'input' ? (
-                      <form onSubmit={handleSendOtp} className="space-y-3.5">
+                {step === 'input' ? (
+                  <form onSubmit={handleSendOtp} className="space-y-3.5">
+                    {authTab === 'register' && (
+                      <>
                         <div>
                           <label className="block text-xs font-medium text-slate-700 mb-1">
                             Your Name
@@ -496,384 +362,118 @@ export default function AuthModal({
                             />
                           </div>
                         </div>
-
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">
-                            Email Address
-                          </label>
-                          <div className="relative">
-                            <input
-                              required
-                              type="email"
-                              placeholder="you@example.com"
-                              value={email}
-                              onChange={(e) => setEmail(e.target.value)}
-                              className="w-full text-xs p-2.5 pl-9 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                            />
-                            <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                          </div>
-                          <div className="mt-2 p-2.5 bg-amber-50/80 border border-amber-200/80 rounded-xl text-[11px] text-amber-950 flex items-start space-x-2">
-                            <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                            <span>
-                              OTP will be sent to this email from <strong>pmsdhampur25@gmail.com</strong>
-                            </span>
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={isLoading}
-                          className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
-                        >
-                          {isLoading ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
-                              <span>Sending email from pmsdhampur25@gmail.com...</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>Get OTP on Email</span>
-                              <ArrowRight className="w-4 h-4 text-amber-300" />
-                            </>
-                          )}
-                        </button>
-                      </form>
-                    ) : (
-                      <form onSubmit={handleVerifyOtp} className="space-y-3.5">
-                        <div className="text-center pb-1">
-                          <div className="inline-flex items-center space-x-1.5 text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full mb-2.5 font-medium">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                            <span>OTP dispatched from pmsdhampur25@gmail.com</span>
-                          </div>
-                          <p className="text-xs text-slate-600">
-                            Enter the 6-digit verification code sent to:
-                          </p>
-                          <p className="text-xs font-bold text-slate-900 mt-0.5">
-                            {email}
-                          </p>
-                          <p className="text-[11px] text-slate-400 mt-1">
-                            (Be sure to check your spam/junk folder if not in inbox)
-                          </p>
-                        </div>
-
-                        <div>
-                          <input
-                            type="text"
-                            maxLength={6}
-                            required
-                            value={otp}
-                            onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                            placeholder="Enter 6-digit OTP"
-                            className="w-full text-center tracking-[0.4em] text-xl font-bold p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900 bg-stone-50"
-                          />
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={isVerifying}
-                          className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
-                        >
-                          {isVerifying ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-                              <span>Verifying Code...</span>
-                            </>
-                          ) : (
-                            <>
-                              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                              <span>Verify & Sign In</span>
-                            </>
-                          )}
-                        </button>
-
-                        <div className="flex items-center justify-between text-xs pt-1">
-                          <button
-                            type="button"
-                            onClick={handleSendOtp}
-                            disabled={isLoading}
-                            className="text-amber-800 hover:text-amber-900 font-semibold underline flex items-center space-x-1"
-                          >
-                            <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
-                            <span>Resend Code</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setStep('input')}
-                            className="text-slate-500 hover:text-slate-800 underline"
-                          >
-                            Change Email
-                          </button>
-                        </div>
-                      </form>
+                      </>
                     )}
-                  </>
-                )}
 
-                {/* EMAIL / PASSWORD FLOW (Sign In / Create Account / Forgot Password) */}
-                {mode === 'email' && (
-                  <>
-                    {/* Sub-mode switcher: Sign In vs Create Account */}
-                    {passwordSubMode !== 'forgot' && (
-                      <div className="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 rounded-xl text-xs font-semibold">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPasswordSubMode('login');
-                            setError('');
-                          }}
-                          className={`py-1.5 rounded-lg transition ${
-                            passwordSubMode === 'login'
-                              ? 'bg-white text-slate-900 shadow-2xs'
-                              : 'text-slate-500 hover:text-slate-800'
-                          }`}
-                        >
-                          Sign In
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPasswordSubMode('register');
-                            setError('');
-                          }}
-                          className={`py-1.5 rounded-lg transition ${
-                            passwordSubMode === 'register'
-                              ? 'bg-white text-slate-900 shadow-2xs'
-                              : 'text-slate-500 hover:text-slate-800'
-                          }`}
-                        >
-                          Create Account
-                        </button>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                        Email Address
+                      </label>
+                      <div className="relative">
+                        <input
+                          required
+                          type="email"
+                          placeholder="you@example.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="w-full text-xs p-2.5 pl-9 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                        />
+                        <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       </div>
-                    )}
-
-                    {/* SIGN IN OR CREATE ACCOUNT FORM */}
-                    {passwordSubMode !== 'forgot' ? (
-                      <form onSubmit={handlePasswordSubmit} className="space-y-3.5">
-                        {passwordSubMode === 'register' && (
-                          <>
-                            <div>
-                              <label className="block text-xs font-medium text-slate-700 mb-1">Full Name</label>
-                              <input
-                                required
-                                type="text"
-                                placeholder="Ananya Sharma"
-                                value={fullName}
-                                onChange={(e) => setFullName(e.target.value)}
-                                className="w-full text-xs p-2.5 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-xs font-medium text-slate-700 mb-1">Phone Number</label>
-                              <div className="flex">
-                                <span className="inline-flex items-center px-3 text-xs bg-stone-100 border border-r-0 border-stone-300 rounded-l-xl text-slate-600 font-semibold">
-                                  +91
-                                </span>
-                                <input
-                                  required
-                                  type="tel"
-                                  maxLength={10}
-                                  placeholder="98765 43210"
-                                  value={phoneNumber}
-                                  onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
-                                  className="w-full text-xs p-2.5 rounded-r-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                                />
-                              </div>
-                            </div>
-                          </>
-                        )}
-
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700 mb-1">Email Address</label>
-                          <div className="relative">
-                            <input
-                              required
-                              type="email"
-                              placeholder="you@example.com"
-                              value={email}
-                              onChange={(e) => setEmail(e.target.value)}
-                              className="w-full text-xs p-2.5 pl-9 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                            />
-                            <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label className="block text-xs font-medium text-slate-700">Password</label>
-                            {passwordSubMode === 'login' && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPasswordSubMode('forgot');
-                                  setResetStep('request');
-                                  setError('');
-                                }}
-                                className="text-[11px] font-semibold text-amber-800 hover:text-amber-950 underline"
-                              >
-                                Forgot Password?
-                              </button>
-                            )}
-                          </div>
-                          <div className="relative">
-                            <input
-                              required
-                              type={showPassword ? 'text' : 'password'}
-                              placeholder="••••••••"
-                              value={password}
-                              onChange={(e) => setPassword(e.target.value)}
-                              className="w-full text-xs p-2.5 pl-9 pr-9 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                            />
-                            <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                            <button
-                              type="button"
-                              onClick={() => setShowPassword((prev) => !prev)}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                              aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            >
-                              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                            </button>
-                          </div>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={isLoading}
-                          className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
-                        >
-                          {isLoading ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
-                              <span>{passwordSubMode === 'register' ? 'Creating Account...' : 'Signing In...'}</span>
-                            </>
-                          ) : (
-                            <span>{passwordSubMode === 'register' ? 'Create Account' : 'Sign In'}</span>
-                          )}
-                        </button>
-                      </form>
-                    ) : (
-                      /* FORGOT / RESET PASSWORD VIA EMAIL OTP */
-                      <div className="space-y-3.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-slate-900 flex items-center space-x-1.5">
-                            <KeyRound className="w-4 h-4 text-amber-600" />
-                            <span>Reset Your Password</span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPasswordSubMode('login');
-                              setError('');
-                            }}
-                            className="text-[11px] text-slate-500 hover:text-slate-900 flex items-center space-x-1"
-                          >
-                            <ArrowLeft className="w-3 h-3" />
-                            <span>Back to Sign In</span>
-                          </button>
-                        </div>
-
-                        {resetStep === 'request' ? (
-                          <form onSubmit={handleSendResetOtp} className="space-y-3.5">
-                            <p className="text-[11px] text-slate-500">
-                              Enter your registered email address and we will send a 6-digit password reset code from <strong>pmsdhampur25@gmail.com</strong>.
-                            </p>
-                            <div>
-                              <label className="block text-xs font-medium text-slate-700 mb-1">Registered Email Address</label>
-                              <div className="relative">
-                                <input
-                                  required
-                                  type="email"
-                                  placeholder="you@example.com"
-                                  value={email}
-                                  onChange={(e) => setEmail(e.target.value)}
-                                  className="w-full text-xs p-2.5 pl-9 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                                />
-                                <Mail className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                              </div>
-                            </div>
-                            <button
-                              type="submit"
-                              disabled={isLoading}
-                              className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
-                            >
-                              {isLoading ? (
-                                <>
-                                  <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
-                                  <span>Sending Reset Code...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <span>Send Reset Code</span>
-                                  <ArrowRight className="w-4 h-4 text-amber-300" />
-                                </>
-                              )}
-                            </button>
-                          </form>
-                        ) : (
-                          <form onSubmit={handleConfirmResetPassword} className="space-y-3.5">
-                            <div className="text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl">
-                              Reset code sent to <strong>{email}</strong> from pmsdhampur25@gmail.com.
-                            </div>
-
-                            <div>
-                              <label className="block text-xs font-medium text-slate-700 mb-1">6-Digit Reset Code</label>
-                              <input
-                                type="text"
-                                maxLength={6}
-                                required
-                                value={otp}
-                                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                                placeholder="Enter 6-digit OTP"
-                                className="w-full text-center tracking-[0.4em] text-base font-bold p-2.5 rounded-xl border border-stone-300 bg-stone-50 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-xs font-medium text-slate-700 mb-1">New Password</label>
-                              <div className="relative">
-                                <input
-                                  required
-                                  type={showPassword ? 'text' : 'password'}
-                                  placeholder="Enter new password"
-                                  value={newPassword}
-                                  onChange={(e) => setNewPassword(e.target.value)}
-                                  className="w-full text-xs p-2.5 pl-9 pr-9 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                                />
-                                <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                                <button
-                                  type="button"
-                                  onClick={() => setShowPassword((prev) => !prev)}
-                                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                >
-                                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                                </button>
-                              </div>
-                            </div>
-
-                            <button
-                              type="submit"
-                              disabled={isVerifying}
-                              className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
-                            >
-                              {isVerifying ? (
-                                <>
-                                  <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-                                  <span>Updating Password...</span>
-                                </>
-                              ) : (
-                                <>
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                  <span>Save Password & Sign In</span>
-                                </>
-                              )}
-                            </button>
-                          </form>
-                        )}
+                      <div className="mt-2 p-2.5 bg-amber-50/80 border border-amber-200/80 rounded-xl text-[11px] text-amber-950 flex items-start space-x-2">
+                        <ShieldCheck className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <span>
+                          A 6-digit OTP will be sent to this email from <strong>pmsdhampur25@gmail.com</strong> (no password needed).
+                        </span>
                       </div>
-                    )}
-                  </>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
+                          <span>Sending OTP from pmsdhampur25@gmail.com...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Get OTP on Email</span>
+                          <ArrowRight className="w-4 h-4 text-amber-300" />
+                        </>
+                      )}
+                    </button>
+                  </form>
+                ) : (
+                  <form onSubmit={handleVerifyOtp} className="space-y-3.5">
+                    <div className="text-center pb-1">
+                      <div className="inline-flex items-center space-x-1.5 text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full mb-2.5 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>OTP dispatched from pmsdhampur25@gmail.com</span>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Enter the 6-digit verification code sent to:
+                      </p>
+                      <p className="text-xs font-bold text-slate-900 mt-0.5">
+                        {email}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        (Be sure to check your spam/junk folder if not in inbox)
+                      </p>
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        maxLength={6}
+                        required
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                        placeholder="Enter 6-digit OTP"
+                        className="w-full text-center tracking-[0.4em] text-xl font-bold p-3 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900 bg-stone-50"
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isVerifying}
+                      className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-700 text-white font-semibold text-xs sm:text-sm py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
+                    >
+                      {isVerifying ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+                          <span>Verifying Code...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          <span>{authTab === 'register' ? 'Verify & Create Account' : 'Verify & Sign In'}</span>
+                        </>
+                      )}
+                    </button>
+
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <button
+                        type="button"
+                        onClick={handleSendOtp}
+                        disabled={isLoading}
+                        className="text-amber-800 hover:text-amber-900 font-semibold underline flex items-center space-x-1"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin' : ''}`} />
+                        <span>Resend Code</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setStep('input')}
+                        className="text-slate-500 hover:text-slate-800 underline"
+                      >
+                        Change Email
+                      </button>
+                    </div>
+                  </form>
                 )}
               </div>
             </div>

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import crypto from 'crypto';
+import { getUserByEmail, DbNotConfiguredError } from './_db.js';
 
 export default async function handler(req, res) {
   // Set CORS headers
@@ -29,14 +30,30 @@ export default async function handler(req, res) {
       }
     }
     const { email, fullName, purpose } = body || {};
-    const isReset = purpose === 'reset';
 
     if (!email || !email.includes('@') || !email.includes('.')) {
       return res.status(400).json({ error: 'Please provide a valid email address.' });
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const recipientName = fullName && fullName.trim() ? fullName.trim() : 'Valued Customer';
+    let recipientName = fullName && fullName.trim() ? fullName.trim() : 'Valued Customer';
+
+    if (purpose === 'login') {
+      const existingUser = await getUserByEmail(cleanEmail);
+      if (!existingUser) {
+        return res.status(404).json({
+          error: 'No account found for this email. Please switch to "Create Account" first.'
+        });
+      }
+      recipientName = existingUser.fullName || recipientName;
+    } else if (purpose === 'register') {
+      const existingUser = await getUserByEmail(cleanEmail);
+      if (existingUser) {
+        return res.status(409).json({
+          error: 'An account with this email already exists. Please use "Sign In" instead.'
+        });
+      }
+    }
 
     // Generate secure 6-digit OTP
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -93,8 +110,8 @@ export default async function handler(req, res) {
             <p class="greeting">Namaste, ${recipientName}!</p>
             <p class="desc">
               ${
-                isReset
-                  ? 'Use the one-time verification code below to reset your <strong>PMS Silver Trend</strong> account password:'
+                purpose === 'register'
+                  ? 'Use the one-time verification code below to verify your email and complete your <strong>PMS Silver Trend</strong> account registration:'
                   : 'Your one-time verification code to sign in to your <strong>PMS Silver Trend</strong> member account is below:'
               }
             </p>
@@ -121,10 +138,8 @@ export default async function handler(req, res) {
     await transporter.sendMail({
       from: `"PMS Silver Trend" <${senderEmail}>`,
       to: cleanEmail,
-      subject: isReset
-        ? `${otp} is your PMS Silver Trend Password Reset Code`
-        : `${otp} is your PMS Silver Trend Verification Code`,
-      text: `Namaste ${recipientName}, Your ${isReset ? 'password reset' : 'verification'} code for PMS Silver Trend is: ${otp}. Valid for 10 minutes.`,
+      subject: `${otp} is your PMS Silver Trend Verification Code`,
+      text: `Namaste ${recipientName}, Your verification code for PMS Silver Trend is: ${otp}. Valid for 10 minutes.`,
       html: htmlContent
     });
 
@@ -137,6 +152,12 @@ export default async function handler(req, res) {
 
   } catch (error) {
     console.error('Error in send-otp:', error);
+    if (error instanceof DbNotConfiguredError || error.needsDbConfig) {
+      return res.status(500).json({
+        error: error.message,
+        needsDbConfig: true
+      });
+    }
     return res.status(500).json({
       error: error.message || 'Failed to send email. Please verify Gmail credentials.',
       details: error.code || 'UNKNOWN_ERROR'
