@@ -28,7 +28,8 @@ export default async function handler(req, res) {
         body = {};
       }
     }
-    const { email, fullName } = body || {};
+    const { email, fullName, purpose } = body || {};
+    const isReset = purpose === 'reset';
 
     if (!email || !email.includes('@') || !email.includes('.')) {
       return res.status(400).json({ error: 'Please provide a valid email address.' });
@@ -91,7 +92,11 @@ export default async function handler(req, res) {
           <div class="content">
             <p class="greeting">Namaste, ${recipientName}!</p>
             <p class="desc">
-              Your one-time verification code to sign in to your <strong>PMS Silver Trend</strong> member account is below:
+              ${
+                isReset
+                  ? 'Use the one-time verification code below to reset your <strong>PMS Silver Trend</strong> account password:'
+                  : 'Your one-time verification code to sign in to your <strong>PMS Silver Trend</strong> member account is below:'
+              }
             </p>
             <div class="otp-box">
               <div class="otp-code">${otp}</div>
@@ -116,8 +121,10 @@ export default async function handler(req, res) {
     await transporter.sendMail({
       from: `"PMS Silver Trend" <${senderEmail}>`,
       to: cleanEmail,
-      subject: `${otp} is your PMS Silver Trend Verification Code`,
-      text: `Namaste ${recipientName}, Your verification code for PMS Silver Trend is: ${otp}. Valid for 10 minutes.`,
+      subject: isReset
+        ? `${otp} is your PMS Silver Trend Password Reset Code`
+        : `${otp} is your PMS Silver Trend Verification Code`,
+      text: `Namaste ${recipientName}, Your ${isReset ? 'password reset' : 'verification'} code for PMS Silver Trend is: ${otp}. Valid for 10 minutes.`,
       html: htmlContent
     });
 
