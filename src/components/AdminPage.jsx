@@ -6,7 +6,7 @@ import {
   ShoppingBag,
   Activity,
   Gem,
-  Mail,
+  User,
   Lock,
   ArrowLeft,
   RefreshCw,
@@ -20,7 +20,8 @@ import {
   Minus,
   Loader2,
   CheckCircle2,
-  KeyRound,
+  Eye,
+  EyeOff,
   Sparkles
 } from 'lucide-react';
 
@@ -51,12 +52,9 @@ export default function AdminPage({ onBackToStore }) {
   });
 
   // Login states
-  const [authMode, setAuthMode] = useState('otp'); // 'otp' | 'passcode'
-  const [otpStep, setOtpStep] = useState('request'); // 'request' | 'verify'
-  const [otpCode, setOtpCode] = useState('');
-  const [otpToken, setOtpToken] = useState('');
-  const [otpExpiresAt, setOtpExpiresAt] = useState(null);
-  const [passcode, setPasscode] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
@@ -88,9 +86,8 @@ export default function AdminPage({ onBackToStore }) {
     try {
       localStorage.removeItem(ADMIN_TOKEN_KEY);
     } catch {}
-    setOtpStep('request');
-    setOtpCode('');
-    setPasscode('');
+    setUsername('');
+    setPassword('');
   }, []);
 
   const fetchDashboardData = useCallback(async (tokenToUse) => {
@@ -137,89 +134,32 @@ export default function AdminPage({ onBackToStore }) {
     }
   }, [adminToken, fetchDashboardData]);
 
-  const handleSendAdminOtp = async () => {
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
     setAuthLoading(true);
     setAuthError('');
     try {
       const res = await fetch('/api/admin-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send_otp' })
+        body: JSON.stringify({
+          username: username.trim(),
+          password
+        })
       });
       const data = await res.json();
       if (!res.ok) {
-        setAuthError(data.error || 'Failed to send Admin OTP.');
+        setAuthError(data.error || 'Invalid username or password.');
         setAuthLoading(false);
         return;
       }
-      setOtpToken(data.otpToken);
-      setOtpExpiresAt(data.expiresAt);
-      setOtpStep('verify');
+      try {
+        localStorage.setItem(ADMIN_TOKEN_KEY, data.adminToken);
+      } catch {}
+      setAdminToken(data.adminToken);
       setAuthLoading(false);
     } catch {
       setAuthError('Could not reach authentication server.');
-      setAuthLoading(false);
-    }
-  };
-
-  const handleVerifyAdminOtp = async (e) => {
-    e.preventDefault();
-    setAuthLoading(true);
-    setAuthError('');
-    try {
-      const res = await fetch('/api/admin-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'verify_otp',
-          otp: otpCode.trim(),
-          otpToken,
-          expiresAt: otpExpiresAt
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAuthError(data.error || 'Invalid OTP.');
-        setAuthLoading(false);
-        return;
-      }
-      try {
-        localStorage.setItem(ADMIN_TOKEN_KEY, data.adminToken);
-      } catch {}
-      setAdminToken(data.adminToken);
-      setAuthLoading(false);
-    } catch {
-      setAuthError('Verification request failed.');
-      setAuthLoading(false);
-    }
-  };
-
-  const handleVerifyPasscode = async (e) => {
-    e.preventDefault();
-    setAuthLoading(true);
-    setAuthError('');
-    try {
-      const res = await fetch('/api/admin-auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'verify_passcode',
-          passcode
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAuthError(data.error || 'Invalid passcode.');
-        setAuthLoading(false);
-        return;
-      }
-      try {
-        localStorage.setItem(ADMIN_TOKEN_KEY, data.adminToken);
-      } catch {}
-      setAdminToken(data.adminToken);
-      setAuthLoading(false);
-    } catch {
-      setAuthError('Passcode request failed.');
       setAuthLoading(false);
     }
   };
@@ -375,127 +315,75 @@ export default function AdminPage({ onBackToStore }) {
           </div>
 
           <div className="p-6 space-y-4">
-            <div className="flex border-b border-stone-100 text-xs font-semibold">
-              <button
-                onClick={() => { setAuthMode('otp'); setAuthError(''); }}
-                className={`flex-1 pb-2.5 text-center border-b-2 transition ${
-                  authMode === 'otp' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'
-                }`}
-              >
-                Owner Email OTP
-              </button>
-              <button
-                onClick={() => { setAuthMode('passcode'); setAuthError(''); }}
-                className={`flex-1 pb-2.5 text-center border-b-2 transition ${
-                  authMode === 'passcode' ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'
-                }`}
-              >
-                Admin Passcode
-              </button>
-            </div>
-
             {authError && (
               <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 p-3 rounded-xl">
                 {authError}
               </div>
             )}
 
-            {authMode === 'otp' ? (
-              otpStep === 'request' ? (
-                <div className="space-y-4">
-                  <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-xs text-slate-600 space-y-1">
-                    <p className="font-semibold text-slate-900 flex items-center space-x-1.5">
-                      <Mail className="w-4 h-4 text-amber-600" />
-                      <span>Verified Owner Inbox</span>
-                    </p>
-                    <p>
-                      A 6-digit security code will be sent directly to{' '}
-                      <strong className="text-slate-900">pmsdhampur25@gmail.com</strong>.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={handleSendAdminOtp}
-                    disabled={authLoading}
-                    className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-600 text-white text-sm font-semibold py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
-                  >
-                    {authLoading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
-                        <span>Sending Admin Code...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Mail className="w-4 h-4 text-amber-300" />
-                        <span>Send Admin OTP</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleVerifyAdminOtp} className="space-y-3.5">
-                  <p className="text-xs text-center text-slate-600">
-                    Enter the 6-digit code sent to{' '}
-                    <strong className="text-slate-900">pmsdhampur25@gmail.com</strong>
-                  </p>
+            <form onSubmit={handleAdminLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Username
+                </label>
+                <div className="relative">
                   <input
                     type="text"
-                    maxLength={6}
                     required
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Enter 6-digit code"
-                    className="w-full text-center tracking-[0.4em] text-xl font-bold p-3 rounded-xl border border-stone-300 bg-stone-50 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Enter admin username"
+                    className="w-full text-xs sm:text-sm p-3 pl-9 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   />
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    className="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
-                  >
-                    {authLoading ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-                    ) : (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    )}
-                    <span>Unlock Admin Portal</span>
-                  </button>
+                  <User className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter admin password"
+                    className="w-full text-xs sm:text-sm p-3 pl-9 pr-10 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                  <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <button
                     type="button"
-                    onClick={() => setOtpStep('request')}
-                    className="w-full text-center text-xs text-slate-500 hover:text-slate-900 underline"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    Resend Code
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
-                </form>
-              )
-            ) : (
-              <form onSubmit={handleVerifyPasscode} className="space-y-3.5">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Admin Passcode (ADMIN_SECRET)
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="password"
-                      required
-                      value={passcode}
-                      onChange={(e) => setPasscode(e.target.value)}
-                      placeholder="Enter your Vercel ADMIN_SECRET"
-                      className="w-full text-xs p-3 pl-9 rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-slate-900"
-                    />
-                    <KeyRound className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  </div>
                 </div>
-                <button
-                  type="submit"
-                  disabled={authLoading}
-                  className="w-full bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
-                >
-                  <Lock className="w-4 h-4 text-amber-300" />
-                  <span>Sign In with Passcode</span>
-                </button>
-              </form>
-            )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-600 text-white text-sm font-semibold py-3 rounded-xl transition shadow-md flex items-center justify-center space-x-2"
+              >
+                {authLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
+                    <span>Signing In...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4 text-amber-300" />
+                    <span>Sign In to Admin Portal</span>
+                  </>
+                )}
+              </button>
+            </form>
 
             <div className="pt-3 border-t border-stone-100 text-center">
               <button
