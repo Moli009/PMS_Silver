@@ -121,7 +121,7 @@ export default async function handler(req, res) {
             </div>
             <div class="benefits-box">
               <p class="benefits-text">
-                ✨ Signing in unlocks your <strong>₹200 Welcome Voucher</strong>, BIS 925 Hallmarking tracking, and exclusive silver coin rewards!
+                ✨ Member privileges include BIS 925 Hallmarking tracking, faster checkout, and exclusive silver coin rewards!
               </p>
             </div>
           </div>

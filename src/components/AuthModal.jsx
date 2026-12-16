@@ -4,7 +4,6 @@ import {
   Mail,
   Sparkles,
   CheckCircle2,
-  Gift,
   Package,
   ArrowRight,
   LogOut,
@@ -266,8 +265,8 @@ export default function AuthModal({
                     className="w-12 h-12 rounded-full object-cover shadow-md border-2 border-amber-400/60 shrink-0"
                   />
                   <div className="flex items-center space-x-1.5 text-amber-300 text-[11px] font-semibold uppercase tracking-wider bg-white/10 px-2.5 py-1 rounded-full border border-white/10">
-                    <Gift className="w-3.5 h-3.5 text-amber-400" />
-                    <span>₹200 Welcome Gift</span>
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <span>925 Silver Club</span>
                   </div>
                 </div>
                 <h3 className="font-serif text-xl sm:text-2xl font-bold">

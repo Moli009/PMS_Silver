@@ -51,7 +51,6 @@ export default function CheckoutModal({
   let discountAmount = 0;
   if (appliedCoupon === 'SPARKLE500' && subtotal >= 2999) discountAmount = 500;
   else if (appliedCoupon === 'PMS10') discountAmount = Math.round(subtotal * 0.10);
-  else if (appliedCoupon === 'GIFT925') discountAmount = 200;
   const grandTotal = Math.max(0, subtotal - discountAmount);
 
   const handleDetailsSubmit = (e) => {

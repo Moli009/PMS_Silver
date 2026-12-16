@@ -41,8 +41,6 @@ export default function CartDrawer({
     discountAmount = 500;
   } else if (appliedCoupon === 'PMS10') {
     discountAmount = Math.round(subtotal * 0.10);
-  } else if (appliedCoupon === 'GIFT925') {
-    discountAmount = 200;
   }
 
   const finalTotal = Math.max(0, subtotal - discountAmount);
@@ -61,9 +59,6 @@ export default function CartDrawer({
       setCouponInput('');
     } else if (code === 'PMS10') {
       onApplyCoupon('PMS10');
-      setCouponInput('');
-    } else if (code === 'GIFT925') {
-      onApplyCoupon('GIFT925');
       setCouponInput('');
     } else {
       setCouponError('Invalid coupon code. Try PMS10 or SPARKLE500');

@@ -571,7 +571,7 @@ export default function App() {
           try {
             localStorage.setItem('pms_silver_user', JSON.stringify(user));
           } catch {}
-          showToast(`Welcome, ${user.name}! ₹200 voucher unlocked.`);
+          showToast(`Welcome, ${user.name}! Signed in to PMS Silver Trend.`);
         }}
         onLogout={() => {
           setCurrentUser(null);

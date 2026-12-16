@@ -38,7 +38,7 @@ export default function Footer({ onSelectCategory, onOpenCertificate, onOpenAdmi
                 PMS Silver Club
               </span>
               <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white mt-2">
-                Get ₹200 OFF on Your First 925 Silver Piece
+                Join the PMS Silver Trend Privilege List
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">
                 Subscribe for private festive drops, secret flash sales, and sterling silver care tips delivered right to your inbox.
@@ -49,7 +49,7 @@ export default function Footer({ onSelectCategory, onOpenCertificate, onOpenAdmi
               {newsletterSubscribed ? (
                 <div className="bg-emerald-950/60 border border-emerald-700/60 text-emerald-300 p-3.5 rounded-2xl text-xs flex items-center space-x-2">
                   <Check className="w-4 h-4 shrink-0 text-emerald-400" />
-                  <span>Welcome to PMS Silver! Check your email for coupon code <strong>PMS200</strong>.</span>
+                  <span>Welcome to PMS Silver Trend! You are subscribed for festive drops and exclusive member updates.</span>
                 </div>
               ) : (
                 <form onSubmit={handleSubscribe} className="flex gap-2">
@@ -65,7 +65,7 @@ export default function Footer({ onSelectCategory, onOpenCertificate, onOpenAdmi
                     type="submit"
                     className="bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold px-5 py-3 rounded-xl transition flex items-center space-x-1 shrink-0"
                   >
-                    <span>Claim ₹200</span>
+                    <span>Subscribe</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </form>
