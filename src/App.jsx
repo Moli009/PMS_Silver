@@ -105,7 +105,7 @@ export default function App() {
   // Fetch custom products added via Admin Portal (MongoDB)
   useEffect(() => {
     let active = true;
-    fetch('/api/products')
+    fetch('/api/products', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (active && Array.isArray(data?.products)) {
@@ -171,8 +171,15 @@ export default function App() {
       if (sortBy === 'price-low') return a.price - b.price;
       if (sortBy === 'price-high') return b.price - a.price;
       if (sortBy === 'rating') return b.rating - a.rating;
-      if (sortBy === 'newest') return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
-      return b.reviewCount - a.reviewCount; // 'popular'
+      if (sortBy === 'newest') {
+        const customDiff = (b.isCustom ? 1 : 0) - (a.isCustom ? 1 : 0);
+        if (customDiff !== 0) return customDiff;
+        return (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0);
+      }
+      // 'popular': show newly added store products first so fresh drops are visible immediately
+      const customDiff = (b.isCustom ? 1 : 0) - (a.isCustom ? 1 : 0);
+      if (customDiff !== 0) return customDiff;
+      return b.reviewCount - a.reviewCount;
     });
   }, [allProducts, selectedCategory, selectedFinish, selectedOccasion, selectedBudget, sortBy]);
 
