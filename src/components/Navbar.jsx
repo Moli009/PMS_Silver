@@ -392,7 +392,7 @@ export default function Navbar({
 
             {/* WhatsApp Stylist */}
             <a
-              href="https://wa.me/919876543210?text=Hello%20PMS%20Silver%20Trend,%20I%20need%20help%20choosing%20jewellery"
+              href="https://wa.me/918445847007?text=Hello%20PMS%20Silver%20Trend,%20I%20need%20help%20choosing%20jewellery"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full text-left px-3 py-3.5 rounded-sm flex items-center justify-between text-slate-900 hover:bg-stone-50 transition"

@@ -619,11 +619,25 @@ export default function App() {
 
       {/* Interactive Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-20 sm:bottom-6 right-6 z-50 bg-slate-900 text-white text-xs px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center space-x-2 animate-slide-up">
+        <div className="fixed bottom-36 sm:bottom-20 right-6 z-50 bg-slate-900 text-white text-xs px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 flex items-center space-x-2 animate-slide-up">
           <Check className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
+
+      {/* Floating WhatsApp Chat Button (Bottom Right) */}
+      <a
+        href="https://wa.me/918445847007?text=Hello%20PMS%20Silver%20Trend,%20I%20would%20like%20to%20enquire%20about%20your%20jewellery"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with PMS Silver Trend on WhatsApp"
+        title="Chat on WhatsApp (+91 84458 47007)"
+        className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-lg hover:shadow-xl border-2 border-white flex items-center justify-center transition-transform duration-200 hover:scale-105"
+      >
+        <svg viewBox="0 0 32 32" className="w-6 h-6 fill-current" aria-hidden="true">
+          <path d="M16.01 3.2c-7.07 0-12.8 5.73-12.8 12.8 0 2.25.59 4.45 1.71 6.39L3.1 29l6.79-1.78a12.74 12.74 0 0 0 6.12 1.56h.01c7.06 0 12.8-5.73 12.8-12.79 0-3.42-1.33-6.64-3.75-9.06A12.72 12.72 0 0 0 16.01 3.2zm7.45 18.23c-.31.88-1.82 1.68-2.52 1.79-.65.1-1.48.14-2.39-.15-.55-.18-1.26-.41-2.16-.8-3.8-1.64-6.28-5.47-6.47-5.72-.19-.25-1.55-2.06-1.55-3.93s.98-2.79 1.33-3.17c.35-.38.76-.48 1.01-.48h.73c.23 0 .54-.09.85.65.31.76 1.07 2.61 1.16 2.8.1.19.16.41.03.66-.13.25-.19.41-.38.63-.19.22-.4.49-.57.66-.19.19-.39.39-.17.77.22.38.98 1.62 2.1 2.62 1.44 1.29 2.66 1.69 3.04 1.88.38.19.6.16.82-.1.22-.25.95-1.1 1.2-1.48.25-.38.51-.32.85-.19.35.13 2.2 1.04 2.58 1.23.38.19.63.28.72.44.1.16.1.92-.21 1.8z" />
+        </svg>
+      </a>
 
       {/* 11. Mobile Sticky Bottom Navigation (GIVA / Minous Mobile App Experience) */}
       <MobileBottomNav

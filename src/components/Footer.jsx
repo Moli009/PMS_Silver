@@ -162,7 +162,9 @@ export default function Footer({ onSelectCategory, onOpenCertificate, onOpenAdmi
             <ul className="space-y-2.5 text-slate-400">
               <li className="flex items-center space-x-2">
                 <Phone className="w-3.5 h-3.5 text-amber-400" />
-                <span>+91 98765 43210 (10am - 7pm)</span>
+                <a href="tel:+918445847007" className="hover:text-white transition">
+                  +91 84458 47007 (10am - 7pm)
+                </a>
               </li>
               <li className="flex items-center space-x-2">
                 <Mail className="w-3.5 h-3.5 text-amber-400" />
